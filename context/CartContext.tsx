@@ -11,6 +11,7 @@ type CartAction =
   | { type: 'ADD_ITEM'; item: CartItem }
   | { type: 'REMOVE_ITEM'; menuItemId: string }
   | { type: 'UPDATE_QTY'; menuItemId: string; quantity: number }
+  | { type: 'UPDATE_INSTRUCTIONS'; menuItemId: string; special_instructions: string }
   | { type: 'CLEAR' };
 
 interface CartContextType {
@@ -18,6 +19,7 @@ interface CartContextType {
   addItem: (item: CartItem) => void;
   removeItem: (menuItemId: string) => void;
   updateQuantity: (menuItemId: string, quantity: number) => void;
+  updateInstructions: (menuItemId: string, special_instructions: string) => void;
   clearCart: () => void;
   total: number;
   itemCount: number;
@@ -31,7 +33,11 @@ function cartReducer(state: CartState, action: CartAction): CartState {
         return {
           items: state.items.map((i) =>
             i.menuItemId === action.item.menuItemId
-              ? { ...i, quantity: i.quantity + action.item.quantity }
+              ? {
+                  ...i,
+                  quantity: i.quantity + action.item.quantity,
+                  special_instructions: action.item.special_instructions || i.special_instructions,
+                }
               : i
           ),
         };
@@ -47,6 +53,12 @@ function cartReducer(state: CartState, action: CartAction): CartState {
       return {
         items: state.items.map((i) =>
           i.menuItemId === action.menuItemId ? { ...i, quantity: action.quantity } : i
+        ),
+      };
+    case 'UPDATE_INSTRUCTIONS':
+      return {
+        items: state.items.map((i) =>
+          i.menuItemId === action.menuItemId ? { ...i, special_instructions: action.special_instructions } : i
         ),
       };
     case 'CLEAR':
@@ -65,6 +77,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const removeItem = useCallback((menuItemId: string) => dispatch({ type: 'REMOVE_ITEM', menuItemId }), []);
   const updateQuantity = useCallback((menuItemId: string, quantity: number) =>
     dispatch({ type: 'UPDATE_QTY', menuItemId, quantity }), []);
+  const updateInstructions = useCallback((menuItemId: string, special_instructions: string) =>
+    dispatch({ type: 'UPDATE_INSTRUCTIONS', menuItemId, special_instructions }), []);
   const clearCart = useCallback(() => dispatch({ type: 'CLEAR' }), []);
 
   const total = state.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
@@ -76,6 +90,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       addItem,
       removeItem,
       updateQuantity,
+      updateInstructions,
       clearCart,
       total,
       itemCount,

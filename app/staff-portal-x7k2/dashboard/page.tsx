@@ -3,10 +3,15 @@
 import { useEffect, useState } from 'react';
 import { Order } from '@/lib/types';
 
-const STATUS_OPTIONS = ['pending', 'preparing', 'ready_for_pickup', 'out_for_delivery', 'completed', 'cancelled'];
+const STATUS_OPTIONS = ['pending', 'accepted', 'preparing', 'ready_for_pickup', 'out_for_delivery', 'completed', 'declined'];
 const STATUS_LABELS: Record<string, string> = {
-  pending: 'Pending', preparing: 'Preparing', ready_for_pickup: 'Ready for Pickup',
-  out_for_delivery: 'Out for Delivery', completed: 'Completed', cancelled: 'Cancelled',
+  pending: 'Pending',
+  accepted: 'Accepted',
+  preparing: 'Preparing',
+  ready_for_pickup: 'Ready for Pickup',
+  out_for_delivery: 'Out for Delivery',
+  completed: 'Completed',
+  declined: 'Declined',
 };
 
 export default function AdminOrdersPage() {
@@ -14,6 +19,10 @@ export default function AdminOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updating, setUpdating] = useState<string | null>(null);
+
+  // Decline modal state
+  const [declineTargetId, setDeclineTargetId] = useState<string | null>(null);
+  const [declineReasonInput, setDeclineReasonInput] = useState('');
 
   const fetchOrders = async () => {
     try {
@@ -33,34 +42,54 @@ export default function AdminOrdersPage() {
 
   useEffect(() => {
     fetchOrders();
-    const t = setInterval(fetchOrders, 20000);
+    // 10s auto-polling interval for live admin dashboard feeds
+    const t = setInterval(fetchOrders, 10000);
     return () => clearInterval(t);
   }, []);
 
-  const updateStatus = async (orderId: string, status: string) => {
+  const handleStatusChange = async (orderId: string, newStatus: string) => {
+    if (newStatus === 'declined') {
+      setDeclineTargetId(orderId);
+      setDeclineReasonInput('');
+      return;
+    }
+    await updateStatus(orderId, newStatus, null);
+  };
+
+  const updateStatus = async (orderId: string, status: string, declineReason: string | null) => {
     setUpdating(orderId);
     try {
       const res = await fetch(`/api/admin/orders/${orderId}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, decline_reason: declineReason }),
         credentials: 'include',
       });
-      if (res.ok) await fetchOrders();
-      else setError('Failed to update status.');
+      if (res.ok) {
+        setDeclineTargetId(null);
+        await fetchOrders();
+      } else {
+        setError('Failed to update status.');
+      }
     } finally {
       setUpdating(null);
     }
+  };
+
+  const confirmDecline = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!declineTargetId) return;
+    updateStatus(declineTargetId, 'declined', declineReasonInput);
   };
 
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
         <div>
-          <h1>Orders</h1>
-          <p>{orders.length} total</p>
+          <h1>Incoming Orders</h1>
+          <p>{orders.length} total orders · Live feed (auto-updates every 10s)</p>
         </div>
-        <button className="btn btn-secondary btn-sm" onClick={fetchOrders}>↻ Refresh</button>
+        <button className="btn btn-secondary btn-sm" onClick={fetchOrders}>↻ Refresh Feed</button>
       </div>
 
       {error && <div className="alert-error" style={{ marginBottom: '1rem' }}>{error}</div>}
@@ -96,22 +125,46 @@ export default function AdminOrdersPage() {
               </p>
             )}
 
-            {/* Items */}
-            <div className="aoc-items">
+            {/* Items with per-item special instructions */}
+            <div className="aoc-items-list" style={{ marginBottom: '.75rem' }}>
               {order.items.map((item) => (
-                <span key={item.id} className="aoc-item-chip">
-                  {item.name} ×{item.quantity}
-                </span>
+                <div key={item.id} className="aoc-item-row">
+                  <span className="aoc-item-chip">
+                    {item.name} ×{item.quantity}
+                  </span>
+                  {item.special_instructions && (
+                    <span className="aoc-item-instruction">
+                      📝 Note: &quot;{item.special_instructions}&quot;
+                    </span>
+                  )}
+                </div>
               ))}
             </div>
 
-            {/* Status update */}
+            {/* Delivery address / instructions */}
+            {order.delivery_address && (
+              <p style={{ fontSize: '.82rem', color: 'var(--color-muted)', marginBottom: '.5rem' }}>
+                📍 Address: {order.delivery_address}
+              </p>
+            )}
+            {order.delivery_instructions && (
+              <p style={{ fontSize: '.82rem', color: 'var(--color-muted)', marginBottom: '.5rem' }}>
+                📝 Delivery Note: {order.delivery_instructions}
+              </p>
+            )}
+            {order.decline_reason && (
+              <p style={{ fontSize: '.82rem', color: 'var(--color-danger)', marginBottom: '.5rem' }}>
+                ❌ Decline Reason: {order.decline_reason}
+              </p>
+            )}
+
+            {/* Status update control */}
             <div className="aoc-footer">
-              <label style={{ fontSize: '.82rem', color: 'var(--color-muted)' }}>Update status:</label>
+              <label style={{ fontSize: '.82rem', color: 'var(--color-muted)' }}>Change status:</label>
               <select
                 value={order.status}
                 disabled={updating === order.id}
-                onChange={(e) => updateStatus(order.id, e.target.value)}
+                onChange={(e) => handleStatusChange(order.id, e.target.value)}
                 className="status-select"
               >
                 {STATUS_OPTIONS.map((s) => (
@@ -120,22 +173,46 @@ export default function AdminOrdersPage() {
               </select>
               {updating === order.id && <span style={{ fontSize: '.8rem', color: 'var(--color-muted)' }}>Updating…</span>}
             </div>
-
-            {order.delivery_address && (
-              <p style={{ fontSize: '.82rem', color: 'var(--color-muted)', marginTop: '.5rem' }}>
-                📍 {order.delivery_address}
-              </p>
-            )}
           </div>
         ))}
       </div>
 
+      {/* Decline Reason Modal */}
+      {declineTargetId && (
+        <div className="modal-overlay" onClick={() => setDeclineTargetId(null)}>
+          <div className="modal-box card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginBottom: '.75rem' }}>Decline Order</h3>
+            <p style={{ fontSize: '.88rem', color: 'var(--color-muted)', marginBottom: '1rem' }}>
+              Please provide an optional reason for declining this order. The customer will see this on their tracking page.
+            </p>
+            <form onSubmit={confirmDecline} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div className="form-group">
+                <label htmlFor="decline-reason">Reason for decline</label>
+                <input
+                  id="decline-reason"
+                  type="text"
+                  placeholder="e.g. Store out of stock, Outside delivery area..."
+                  value={declineReasonInput}
+                  onChange={(e) => setDeclineReasonInput(e.target.value)}
+                  autoFocus
+                />
+              </div>
+              <div style={{ display: 'flex', gap: '.75rem', justifyContent: 'flex-end' }}>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDeclineTargetId(null)}>Cancel</button>
+                <button type="submit" className="btn btn-danger btn-sm">Confirm Decline</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       <style>{`
-        .admin-order-card { }
         .aoc-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: .75rem; }
-        .aoc-items { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .75rem; }
-        .aoc-item-chip { background: var(--color-surface-2); border: 1px solid var(--color-border); padding: .2rem .6rem; border-radius: 999px; font-size: .78rem; }
-        .aoc-footer { display: flex; align-items: center; gap: .75rem; }
+        .aoc-items-list { display: flex; flex-direction: column; gap: .35rem; }
+        .aoc-item-row { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+        .aoc-item-chip { background: var(--color-surface-2); border: 1px solid var(--color-border); padding: .2rem .6rem; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+        .aoc-item-instruction { font-size: .78rem; color: var(--color-accent); font-style: italic; }
+        .aoc-footer { display: flex; align-items: center; gap: .75rem; margin-top: .5rem; }
         .status-select {
           background: var(--color-surface-2);
           border: 1px solid var(--color-border);
@@ -146,6 +223,8 @@ export default function AdminOrdersPage() {
           outline: none;
         }
         .status-select:focus { border-color: var(--color-accent); }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 1rem; }
+        .modal-box { max-width: 440px; width: 100%; }
       `}</style>
     </div>
   );

@@ -6,14 +6,16 @@ import { Order } from '@/lib/types';
 
 const STATUS_LABELS: Record<string, string> = {
   pending:            '⏳ Pending',
+  accepted:           '👍 Accepted',
   preparing:          '👨‍🍳 Preparing',
   ready_for_pickup:   '📦 Ready for Pickup',
   out_for_delivery:   '🚗 Out for Delivery',
   completed:          '✅ Delivered',
-  cancelled:          '❌ Cancelled',
+  declined:           '❌ Declined',
 };
 
-const STATUS_ORDER = ['pending', 'preparing', 'ready_for_pickup', 'out_for_delivery', 'completed'];
+const STATUS_ORDER = ['pending', 'accepted', 'preparing', 'out_for_delivery', 'completed'];
+const STATUS_ORDER_PICKUP = ['pending', 'accepted', 'preparing', 'ready_for_pickup', 'completed'];
 
 export default function OrderTrackingPage() {
   const { id } = useParams<{ id: string }>();
@@ -42,8 +44,8 @@ export default function OrderTrackingPage() {
 
   useEffect(() => {
     fetchOrder();
-    // Poll every 15 seconds
-    const timer = setInterval(fetchOrder, 15000);
+    // Auto-refresh every 10 seconds per requirements
+    const timer = setInterval(fetchOrder, 10000);
     return () => clearInterval(timer);
   }, [id]);
 
@@ -51,8 +53,19 @@ export default function OrderTrackingPage() {
   if (error) return <div className="page"><div className="container"><div className="alert-error">{error}</div></div></div>;
   if (!order) return null;
 
-  const statusIdx = STATUS_ORDER.indexOf(order.status);
-  const isCancelled = order.status === 'cancelled';
+  const stepsList = order.delivery_method === 'pickup' ? STATUS_ORDER_PICKUP : STATUS_ORDER;
+  // If status is ready_for_pickup or out_for_delivery, map index correctly
+  let currentStatusKey = order.status;
+  if (order.delivery_method === 'pickup' && order.status === 'out_for_delivery') currentStatusKey = 'ready_for_pickup';
+  if (order.delivery_method === 'delivery' && order.status === 'ready_for_pickup') currentStatusKey = 'out_for_delivery';
+  
+  const statusIdx = stepsList.indexOf(currentStatusKey);
+  const isDeclined = order.status === 'declined';
+
+  // Support pre-filled text
+  const waText = encodeURIComponent(`Hello Lou's Pizza, I need help with my order #${order.id}`);
+  const mailSubject = encodeURIComponent(`Help with order #${order.id}`);
+  const mailBody = encodeURIComponent(`Hi Lou's Pizza team,\n\nI need assistance regarding my order #${order.id}.\n\nDetails:\n`);
 
   return (
     <div className="page">
@@ -63,33 +76,47 @@ export default function OrderTrackingPage() {
         </div>
 
         {/* Status banner */}
-        <div className={`status-banner ${isCancelled ? 'cancelled' : ''}`}>
+        <div className={`status-banner ${isDeclined ? 'declined' : ''}`}>
           <span className={`badge badge-${order.status}`}>{STATUS_LABELS[order.status]}</span>
           <p className="status-time">
             Placed {new Date(order.created_at).toLocaleString()}
           </p>
         </div>
 
-        {/* Progress bar (skip if cancelled) */}
-        {!isCancelled && (
+        {/* Decline reason notification if declined */}
+        {isDeclined && (
+          <div className="alert-error" style={{ marginBottom: '1.5rem' }}>
+            <strong>Reason for decline:</strong> {order.decline_reason || 'Restaurant was unable to fulfill this order.'}
+          </div>
+        )}
+
+        {/* Progress bar (skip if declined) */}
+        {!isDeclined && (
           <div className="progress-track">
-            {STATUS_ORDER.slice(0, order.delivery_method === 'pickup' ? 4 : 5).map((s, i) => (
+            {stepsList.map((s, i) => (
               <div key={s} className={`progress-step ${i <= statusIdx ? 'done' : ''}`}>
                 <div className="progress-dot" />
                 <span>{STATUS_LABELS[s]}</span>
-                {i < STATUS_ORDER.length - 1 && <div className="progress-line" />}
+                {i < stepsList.length - 1 && <div className="progress-line" />}
               </div>
             ))}
           </div>
         )}
 
-        {/* Order details */}
+        {/* Order items */}
         <div className="card" style={{ marginTop: '1.5rem' }}>
           <h3 style={{ marginBottom: '1rem' }}>Items</h3>
           {order.items.map((item) => (
-            <div key={item.id} className="order-item-row">
-              <span>{item.name} × {item.quantity}</span>
-              <span>{(item.price_at_order * item.quantity).toLocaleString()} DA</span>
+            <div key={item.id} className="order-item-block">
+              <div className="order-item-row">
+                <span>{item.name} × {item.quantity}</span>
+                <span>{(item.price_at_order * item.quantity).toLocaleString()} DA</span>
+              </div>
+              {item.special_instructions && (
+                <p className="item-spec-note">
+                  📝 Note: &quot;{item.special_instructions}&quot;
+                </p>
+              )}
             </div>
           ))}
           <hr style={{ borderColor: 'var(--color-border)', margin: '1rem 0' }} />
@@ -110,18 +137,45 @@ export default function OrderTrackingPage() {
               </p>
             )}
             {order.delivery_instructions && (
-              <p style={{ fontSize: '.85rem', marginTop: '.5rem' }}>📝 {order.delivery_instructions}</p>
+              <p style={{ fontSize: '.85rem', marginTop: '.5rem' }}>📝 Instructions: {order.delivery_instructions}</p>
             )}
           </div>
         )}
 
+        {/* Need Help? Support Section */}
+        <div className="card support-card" style={{ marginTop: '1.5rem' }}>
+          <h3>Need help with your order?</h3>
+          <p style={{ fontSize: '.88rem', margin: '.4rem 0 1rem' }}>
+            Our team is available to assist with order adjustments, delivery queries, or issues.
+          </p>
+          <div className="support-actions">
+            <a
+              href={`https://wa.me/213550000000?text=${waText}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary btn-sm support-btn wa-btn"
+              id="whatsapp-support-link"
+            >
+              💬 WhatsApp Support
+            </a>
+            <a
+              href={`mailto:support@loupizza.dz?subject=${mailSubject}&body=${mailBody}`}
+              className="btn btn-ghost btn-sm support-btn mail-btn"
+              id="email-support-link"
+            >
+              ✉️ Email Support
+            </a>
+          </div>
+        </div>
+
         <div style={{ textAlign: 'center', marginTop: '2rem' }}>
-          <button className="btn btn-ghost btn-sm" onClick={fetchOrder}>↻ Refresh</button>
+          <button className="btn btn-ghost btn-sm" onClick={fetchOrder}>↻ Refresh Status</button>
         </div>
       </div>
 
       <style>{`
         .status-banner { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+        .status-banner.declined { border-color: rgba(239,68,68,.4); }
         .status-banner .badge { font-size: .9rem; padding: .4rem 1rem; }
         .status-time { font-size: .82rem; color: var(--color-muted); }
         .progress-track { display: flex; align-items: flex-start; gap: 0; position: relative; }
@@ -131,7 +185,13 @@ export default function OrderTrackingPage() {
         .progress-step.done { color: var(--color-text); }
         .progress-line { position: absolute; top: 7px; left: 50%; width: 100%; height: 2px; background: var(--color-border); z-index: 0; }
         .progress-step.done .progress-line { background: var(--color-accent); }
-        .order-item-row { display: flex; justify-content: space-between; margin-bottom: .6rem; font-size: .9rem; }
+        .order-item-block { margin-bottom: .75rem; }
+        .order-item-row { display: flex; justify-content: space-between; font-size: .9rem; }
+        .item-spec-note { font-size: .8rem; color: var(--color-accent); font-style: italic; margin-top: .15rem; }
+        .support-card { background: var(--color-surface-2); border-color: var(--color-border); }
+        .support-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+        .support-btn { display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
+        .wa-btn:hover { border-color: #25d366; color: #25d366; }
       `}</style>
     </div>
   );

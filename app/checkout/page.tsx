@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
@@ -43,7 +43,7 @@ export default function CheckoutPage() {
         setGps({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setGpsLoading(false);
       },
-      (err) => {
+      () => {
         setGpsError('Could not get your location. Please enter your address manually.');
         setGpsLoading(false);
       },
@@ -71,6 +71,7 @@ export default function CheckoutPage() {
         items: items.map((i) => ({
           menu_item_id: i.menuItemId,
           quantity: i.quantity,
+          special_instructions: i.special_instructions || null,
         })),
       };
 
@@ -187,9 +188,16 @@ export default function CheckoutPage() {
           <div className="card checkout-summary">
             <h3 style={{ marginBottom: '1rem' }}>Your items</h3>
             {items.map((item) => (
-              <div key={item.menuItemId} className="summary-item">
-                <span>{item.name} × {item.quantity}</span>
-                <span>{(item.price * item.quantity).toLocaleString()} DA</span>
+              <div key={item.menuItemId} className="summary-item-wrapper" style={{ marginBottom: '.6rem' }}>
+                <div className="summary-item">
+                  <span>{item.name} × {item.quantity}</span>
+                  <span>{(item.price * item.quantity).toLocaleString()} DA</span>
+                </div>
+                {item.special_instructions && (
+                  <p style={{ fontSize: '.78rem', color: 'var(--color-muted)', fontStyle: 'italic', margin: 0 }}>
+                    Note: &quot;{item.special_instructions}&quot;
+                  </p>
+                )}
               </div>
             ))}
             <hr style={{ borderColor: 'var(--color-border)', margin: '1rem 0' }} />
@@ -213,7 +221,7 @@ export default function CheckoutPage() {
         .or-divider { text-align: center; position: relative; margin: 1rem 0; color: var(--color-muted); font-size: .82rem; }
         .or-divider::before { content: ''; position: absolute; left: 0; top: 50%; width: 100%; height: 1px; background: var(--color-border); z-index: 0; }
         .or-divider span { position: relative; background: var(--color-surface); padding: 0 .75rem; z-index: 1; }
-        .summary-item { display: flex; justify-content: space-between; font-size: .9rem; margin-bottom: .6rem; }
+        .summary-item { display: flex; justify-content: space-between; font-size: .9rem; }
         .summary-total { font-size: 1rem; }
         @media (max-width: 768px) { .checkout-layout { grid-template-columns: 1fr; } .checkout-summary { order: -1; } }
       `}</style>

@@ -6,7 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 
 export default function CartPage() {
-  const { items, removeItem, updateQuantity, total, itemCount } = useCart();
+  const { items, removeItem, updateQuantity, updateInstructions, total, itemCount } = useCart();
   const { user } = useAuth();
   const router = useRouter();
 
@@ -43,32 +43,46 @@ export default function CartPage() {
           <div className="cart-items">
             {items.map((item) => (
               <div key={item.menuItemId} className="cart-item card">
-                <div className="cart-item-info">
-                  <span className="cart-item-emoji">🍕</span>
-                  <div>
-                    <strong>{item.name}</strong>
-                    <p>{item.price.toLocaleString()} DA each</p>
+                <div className="cart-item-main">
+                  <div className="cart-item-info">
+                    <span className="cart-item-emoji">🍕</span>
+                    <div>
+                      <strong>{item.name}</strong>
+                      <p>{item.price.toLocaleString()} DA each</p>
+                    </div>
+                  </div>
+                  <div className="cart-item-controls">
+                    <button
+                      className="qty-btn"
+                      onClick={() => updateQuantity(item.menuItemId, item.quantity - 1)}
+                      aria-label="Decrease"
+                    >−</button>
+                    <span className="qty-val">{item.quantity}</span>
+                    <button
+                      className="qty-btn"
+                      onClick={() => updateQuantity(item.menuItemId, item.quantity + 1)}
+                      aria-label="Increase"
+                    >+</button>
+                    <button
+                      className="btn btn-danger btn-sm"
+                      onClick={() => removeItem(item.menuItemId)}
+                    >Remove</button>
+                  </div>
+                  <div className="cart-item-total">
+                    {(item.price * item.quantity).toLocaleString()} DA
                   </div>
                 </div>
-                <div className="cart-item-controls">
-                  <button
-                    className="qty-btn"
-                    onClick={() => updateQuantity(item.menuItemId, item.quantity - 1)}
-                    aria-label="Decrease"
-                  >−</button>
-                  <span className="qty-val">{item.quantity}</span>
-                  <button
-                    className="qty-btn"
-                    onClick={() => updateQuantity(item.menuItemId, item.quantity + 1)}
-                    aria-label="Increase"
-                  >+</button>
-                  <button
-                    className="btn btn-danger btn-sm"
-                    onClick={() => removeItem(item.menuItemId)}
-                  >Remove</button>
-                </div>
-                <div className="cart-item-total">
-                  {(item.price * item.quantity).toLocaleString()} DA
+
+                {/* Per-item special instructions */}
+                <div className="cart-item-instructions">
+                  <label htmlFor={`instructions-${item.menuItemId}`}>Special instructions for item:</label>
+                  <input
+                    id={`instructions-${item.menuItemId}`}
+                    type="text"
+                    placeholder="e.g. No onions, extra crispy, well done..."
+                    value={item.special_instructions || ''}
+                    onChange={(e) => updateInstructions(item.menuItemId, e.target.value)}
+                  />
                 </div>
               </div>
             ))}
@@ -106,7 +120,8 @@ export default function CartPage() {
       <style>{`
         .cart-layout { display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; align-items: start; }
         .cart-items { display: flex; flex-direction: column; gap: 1rem; }
-        .cart-item { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+        .cart-item { display: flex; flex-direction: column; gap: .75rem; }
+        .cart-item-main { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
         .cart-item-info { display: flex; align-items: center; gap: .75rem; flex: 1; min-width: 160px; }
         .cart-item-emoji { font-size: 2rem; }
         .cart-item-info strong { display: block; margin-bottom: .15rem; }
@@ -116,6 +131,10 @@ export default function CartPage() {
         .qty-btn:hover { border-color: var(--color-accent); color: var(--color-accent); }
         .qty-val { min-width: 24px; text-align: center; font-weight: 600; }
         .cart-item-total { font-weight: 700; margin-left: auto; }
+        .cart-item-instructions { display: flex; flex-direction: column; gap: .3rem; border-top: 1px dashed var(--color-border); padding-top: .6rem; }
+        .cart-item-instructions label { font-size: .78rem; color: var(--color-muted); }
+        .cart-item-instructions input { background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--radius-sm); color: var(--color-text); padding: .4rem .7rem; font-size: .85rem; outline: none; }
+        .cart-item-instructions input:focus { border-color: var(--color-accent); }
         .cart-summary h3 { margin-bottom: 1rem; }
         .summary-row { display: flex; justify-content: space-between; margin-bottom: .65rem; font-size: .92rem; }
         .summary-total { font-size: 1rem; }

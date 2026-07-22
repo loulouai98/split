@@ -22,20 +22,23 @@ export interface OrderItem {
   name: string;
   quantity: number;
   price_at_order: number; // in DA
+  special_instructions?: string | null;
 }
 
 export type OrderStatus =
   | 'pending'
+  | 'accepted'
   | 'preparing'
   | 'ready_for_pickup'
   | 'out_for_delivery'
   | 'completed'
-  | 'cancelled';
+  | 'declined';
 
 export interface Order {
   id: string;
   user_id: string;
   status: OrderStatus;
+  decline_reason?: string | null;
   total: number; // in DA
   delivery_method: 'delivery' | 'pickup';
   delivery_lat: number | null;
@@ -51,4 +54,5 @@ export interface CartItem {
   name: string;
   price: number; // DA
   quantity: number;
+  special_instructions?: string;
 }
