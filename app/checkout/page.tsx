@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 type DeliveryMethod = 'delivery' | 'pickup';
 
 export default function CheckoutPage() {
-  const { items, total, clearCart } = useCart();
+  const { items, cashTotal, pointsTotal, clearCart } = useCart();
   const { user } = useAuth();
   const router = useRouter();
 
@@ -71,6 +71,7 @@ export default function CheckoutPage() {
         items: items.map((i) => ({
           menu_item_id: i.menuItemId,
           quantity: i.quantity,
+          redeem_with_points: !!i.redeem_with_points,
           special_instructions: i.special_instructions || null,
         })),
       };
@@ -180,31 +181,53 @@ export default function CheckoutPage() {
             {error && <div className="alert-error">{error}</div>}
 
             <button type="submit" className="btn btn-primary btn-full btn-lg" disabled={loading}>
-              {loading ? 'Placing order…' : `Place Order · ${total.toLocaleString()} DA`}
+              {loading
+                ? 'Placing order…'
+                : `Place Order · ${cashTotal.toLocaleString()} DA${pointsTotal > 0 ? ` + ${pointsTotal.toLocaleString()} pts` : ''}`}
             </button>
           </form>
 
           {/* Order summary */}
           <div className="card checkout-summary">
             <h3 style={{ marginBottom: '1rem' }}>Your items</h3>
-            {items.map((item) => (
-              <div key={item.menuItemId} className="summary-item-wrapper" style={{ marginBottom: '.6rem' }}>
-                <div className="summary-item">
-                  <span>{item.name} × {item.quantity}</span>
-                  <span>{(item.price * item.quantity).toLocaleString()} DA</span>
+            {items.map((item) => {
+              const ptsCost = (item.points_price ?? item.price) * item.quantity;
+              return (
+                <div key={item.menuItemId} className="summary-item-wrapper" style={{ marginBottom: '.6rem' }}>
+                  <div className="summary-item">
+                    <span>
+                      {item.name} × {item.quantity}
+                      {item.redeem_with_points && (
+                        <span style={{ fontSize: '.72rem', color: 'var(--color-accent)', fontWeight: 600, marginLeft: '.4rem' }}>
+                          [Points]
+                        </span>
+                      )}
+                    </span>
+                    <span>
+                      {item.redeem_with_points
+                        ? `${ptsCost.toLocaleString()} pts`
+                        : `${(item.price * item.quantity).toLocaleString()} DA`}
+                    </span>
+                  </div>
+                  {item.special_instructions && (
+                    <p style={{ fontSize: '.78rem', color: 'var(--color-muted)', fontStyle: 'italic', margin: 0 }}>
+                      Note: &quot;{item.special_instructions}&quot;
+                    </p>
+                  )}
                 </div>
-                {item.special_instructions && (
-                  <p style={{ fontSize: '.78rem', color: 'var(--color-muted)', fontStyle: 'italic', margin: 0 }}>
-                    Note: &quot;{item.special_instructions}&quot;
-                  </p>
-                )}
-              </div>
-            ))}
+              );
+            })}
             <hr style={{ borderColor: 'var(--color-border)', margin: '1rem 0' }} />
-            <div className="summary-item summary-total">
-              <strong>Total</strong>
-              <strong>{total.toLocaleString()} DA</strong>
+            <div className="summary-item">
+              <span>Cash Total</span>
+              <strong>{cashTotal.toLocaleString()} DA</strong>
             </div>
+            {pointsTotal > 0 && (
+              <div className="summary-item" style={{ color: 'var(--color-accent)' }}>
+                <span>Points Spent</span>
+                <strong>{pointsTotal.toLocaleString()} pts</strong>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -221,8 +244,7 @@ export default function CheckoutPage() {
         .or-divider { text-align: center; position: relative; margin: 1rem 0; color: var(--color-muted); font-size: .82rem; }
         .or-divider::before { content: ''; position: absolute; left: 0; top: 50%; width: 100%; height: 1px; background: var(--color-border); z-index: 0; }
         .or-divider span { position: relative; background: var(--color-surface); padding: 0 .75rem; z-index: 1; }
-        .summary-item { display: flex; justify-content: space-between; font-size: .9rem; }
-        .summary-total { font-size: 1rem; }
+        .summary-item { display: flex; justify-content: space-between; font-size: .9rem; margin-bottom: .4rem; }
         @media (max-width: 768px) { .checkout-layout { grid-template-columns: 1fr; } .checkout-summary { order: -1; } }
       `}</style>
     </div>

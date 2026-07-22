@@ -12,6 +12,7 @@ type CartAction =
   | { type: 'REMOVE_ITEM'; menuItemId: string }
   | { type: 'UPDATE_QTY'; menuItemId: string; quantity: number }
   | { type: 'UPDATE_INSTRUCTIONS'; menuItemId: string; special_instructions: string }
+  | { type: 'TOGGLE_REDEEM'; menuItemId: string; redeem_with_points?: boolean }
   | { type: 'CLEAR' };
 
 interface CartContextType {
@@ -20,8 +21,10 @@ interface CartContextType {
   removeItem: (menuItemId: string) => void;
   updateQuantity: (menuItemId: string, quantity: number) => void;
   updateInstructions: (menuItemId: string, special_instructions: string) => void;
+  toggleRedeemWithPoints: (menuItemId: string, redeem_with_points?: boolean) => void;
   clearCart: () => void;
-  total: number;
+  cashTotal: number;
+  pointsTotal: number;
   itemCount: number;
 }
 
@@ -61,6 +64,14 @@ function cartReducer(state: CartState, action: CartAction): CartState {
           i.menuItemId === action.menuItemId ? { ...i, special_instructions: action.special_instructions } : i
         ),
       };
+    case 'TOGGLE_REDEEM':
+      return {
+        items: state.items.map((i) =>
+          i.menuItemId === action.menuItemId
+            ? { ...i, redeem_with_points: action.redeem_with_points ?? !i.redeem_with_points }
+            : i
+        ),
+      };
     case 'CLEAR':
       return { items: [] };
     default:
@@ -79,9 +90,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: 'UPDATE_QTY', menuItemId, quantity }), []);
   const updateInstructions = useCallback((menuItemId: string, special_instructions: string) =>
     dispatch({ type: 'UPDATE_INSTRUCTIONS', menuItemId, special_instructions }), []);
+  const toggleRedeemWithPoints = useCallback((menuItemId: string, redeem_with_points?: boolean) =>
+    dispatch({ type: 'TOGGLE_REDEEM', menuItemId, redeem_with_points }), []);
   const clearCart = useCallback(() => dispatch({ type: 'CLEAR' }), []);
 
-  const total = state.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  // Calculate Cash total (DA) for cash items only
+  const cashTotal = state.items.reduce((sum, i) => {
+    return i.redeem_with_points ? sum : sum + i.price * i.quantity;
+  }, 0);
+
+  // Calculate Points total for redeemed items only
+  const pointsTotal = state.items.reduce((sum, i) => {
+    const pts = i.points_price ?? i.price;
+    return i.redeem_with_points ? sum + pts * i.quantity : sum;
+  }, 0);
+
   const itemCount = state.items.reduce((sum, i) => sum + i.quantity, 0);
 
   return (
@@ -91,8 +114,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       removeItem,
       updateQuantity,
       updateInstructions,
+      toggleRedeemWithPoints,
       clearCart,
-      total,
+      cashTotal,
+      pointsTotal,
       itemCount,
     }}>
       {children}

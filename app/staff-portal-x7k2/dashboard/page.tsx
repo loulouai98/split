@@ -15,7 +15,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export default function AdminOrdersPage() {
-  const [orders, setOrders] = useState<(Order & { user?: { name: string; email: string | null; phone: string | null } })[]>([]);
+  const [orders, setOrders] = useState<(Order & { user?: { name: string; email: string | null; phone: string | null; points_balance?: number } })[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updating, setUpdating] = useState<string | null>(null);
@@ -92,7 +92,7 @@ export default function AdminOrdersPage() {
         <button className="btn btn-secondary btn-sm" onClick={fetchOrders}>↻ Refresh Feed</button>
       </div>
 
-      {error && <div className="alert-error" style={{ marginBottom: '1rem' }}>{error}</div>}
+      {error && <div className="alert-error" style={{ marginBottom: '1.5rem' }}>{error}</div>}
       {loading && <div className="spinner" />}
 
       {!loading && orders.length === 0 && (
@@ -113,7 +113,17 @@ export default function AdminOrdersPage() {
               </div>
               <div style={{ textAlign: 'right' }}>
                 <strong>{order.total.toLocaleString()} DA</strong>
-                <p style={{ fontSize: '.82rem', color: 'var(--color-muted)' }}>
+                {order.points_spent > 0 && (
+                  <span style={{ display: 'block', fontSize: '.78rem', color: 'var(--color-accent)' }}>
+                    + {order.points_spent.toLocaleString()} pts redeemed
+                  </span>
+                )}
+                {order.points_earned > 0 && (
+                  <span style={{ display: 'block', fontSize: '.75rem', color: 'var(--color-success)' }}>
+                    +{order.points_earned.toLocaleString()} pts earn {order.points_awarded ? '(Awarded)' : ''}
+                  </span>
+                )}
+                <p style={{ fontSize: '.82rem', color: 'var(--color-muted)', marginTop: '.2rem' }}>
                   {order.delivery_method === 'delivery' ? '🚗 Delivery' : '🏪 Pickup'}
                 </p>
               </div>
@@ -122,15 +132,23 @@ export default function AdminOrdersPage() {
             {order.user && (
               <p style={{ fontSize: '.85rem', color: 'var(--color-muted)', marginBottom: '.75rem' }}>
                 👤 {order.user.name} — {order.user.email || order.user.phone}
+                {order.user.points_balance !== undefined && (
+                  <span style={{ marginLeft: '.5rem', color: 'var(--color-accent)', fontWeight: 600 }}>
+                    (Bal: {order.user.points_balance} pts)
+                  </span>
+                )}
               </p>
             )}
 
-            {/* Items with per-item special instructions */}
+            {/* Items with per-item special instructions and points redemption badges */}
             <div className="aoc-items-list" style={{ marginBottom: '.75rem' }}>
               {order.items.map((item) => (
                 <div key={item.id} className="aoc-item-row">
                   <span className="aoc-item-chip">
                     {item.name} ×{item.quantity}
+                    {item.redeem_with_points && (
+                      <span style={{ marginLeft: '.3rem', color: 'var(--color-accent)' }}>[⭐ {item.points_spent} pts]</span>
+                    )}
                   </span>
                   {item.special_instructions && (
                     <span className="aoc-item-instruction">
@@ -183,7 +201,7 @@ export default function AdminOrdersPage() {
           <div className="modal-box card" onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginBottom: '.75rem' }}>Decline Order</h3>
             <p style={{ fontSize: '.88rem', color: 'var(--color-muted)', marginBottom: '1rem' }}>
-              Please provide an optional reason for declining this order. The customer will see this on their tracking page.
+              Please provide an optional reason for declining this order. Any points spent on this order will be automatically refunded to the customer.
             </p>
             <form onSubmit={confirmDecline} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div className="form-group">

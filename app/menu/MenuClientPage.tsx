@@ -22,7 +22,13 @@ export default function MenuClientPage() {
   const filtered = activeCategory === 'All' ? items : items.filter((i) => i.category === activeCategory);
 
   const handleAdd = (item: MenuItem) => {
-    addItem({ menuItemId: item.id, name: item.name, price: item.price, quantity: 1 });
+    addItem({
+      menuItemId: item.id,
+      name: item.name,
+      price: item.price,
+      points_price: item.points_price ?? item.price,
+      quantity: 1,
+    });
     setToastMsg(`${item.name} added to cart!`);
     setTimeout(() => setToastMsg(''), 2500);
   };
@@ -69,7 +75,14 @@ export default function MenuClientPage() {
                   <h3>{item.name}</h3>
                   <p>{item.description}</p>
                   <div className="menu-footer">
-                    <span className="menu-price">{item.price.toLocaleString()} DA</span>
+                    <div>
+                      <span className="menu-price">{item.price.toLocaleString()} DA</span>
+                      {item.points_price && item.points_price !== item.price && (
+                        <span style={{ display: 'block', fontSize: '.75rem', color: 'var(--color-accent)' }}>
+                          or {item.points_price.toLocaleString()} pts
+                        </span>
+                      )}
+                    </div>
                     <button
                       className="btn btn-primary btn-sm"
                       onClick={() => handleAdd(item)}

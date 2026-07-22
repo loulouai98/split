@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Order } from '@/lib/types';
+import { useAuth } from '@/context/AuthContext';
 
 const STATUS_LABELS: Record<string, string> = {
   pending:            '⏳ Pending',
@@ -22,6 +23,7 @@ export default function OrderTrackingPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const { refreshUser } = useAuth();
 
   const fetchOrder = async () => {
     try {
@@ -35,6 +37,8 @@ export default function OrderTrackingPage() {
       }
       const data = await res.json();
       setOrder(data.order);
+      // Refresh user to update points balance if points were awarded or refunded
+      refreshUser();
     } catch {
       setError('Failed to load order.');
     } finally {
@@ -54,7 +58,6 @@ export default function OrderTrackingPage() {
   if (!order) return null;
 
   const stepsList = order.delivery_method === 'pickup' ? STATUS_ORDER_PICKUP : STATUS_ORDER;
-  // If status is ready_for_pickup or out_for_delivery, map index correctly
   let currentStatusKey = order.status;
   if (order.delivery_method === 'pickup' && order.status === 'out_for_delivery') currentStatusKey = 'ready_for_pickup';
   if (order.delivery_method === 'delivery' && order.status === 'ready_for_pickup') currentStatusKey = 'out_for_delivery';
@@ -103,14 +106,25 @@ export default function OrderTrackingPage() {
           </div>
         )}
 
-        {/* Order items */}
+        {/* Order items with points redemption tags */}
         <div className="card" style={{ marginTop: '1.5rem' }}>
           <h3 style={{ marginBottom: '1rem' }}>Items</h3>
           {order.items.map((item) => (
             <div key={item.id} className="order-item-block">
               <div className="order-item-row">
-                <span>{item.name} × {item.quantity}</span>
-                <span>{(item.price_at_order * item.quantity).toLocaleString()} DA</span>
+                <span>
+                  {item.name} × {item.quantity}
+                  {item.redeem_with_points && (
+                    <span className="pts-tag">
+                      ⭐ Points
+                    </span>
+                  )}
+                </span>
+                <span>
+                  {item.redeem_with_points
+                    ? `${(item.points_spent || 0).toLocaleString()} pts`
+                    : `${(item.price_at_order * item.quantity).toLocaleString()} DA`}
+                </span>
               </div>
               {item.special_instructions && (
                 <p className="item-spec-note">
@@ -120,10 +134,27 @@ export default function OrderTrackingPage() {
             </div>
           ))}
           <hr style={{ borderColor: 'var(--color-border)', margin: '1rem 0' }} />
+          
+          {/* Summary breakdown */}
           <div className="order-item-row">
-            <strong>Total</strong>
+            <span>Cash Total</span>
             <strong>{order.total.toLocaleString()} DA</strong>
           </div>
+          {order.points_spent > 0 && (
+            <div className="order-item-row" style={{ color: 'var(--color-accent)' }}>
+              <span>Points Spent</span>
+              <strong>{order.points_spent.toLocaleString()} pts</strong>
+            </div>
+          )}
+          {order.points_earned > 0 && (
+            <div className="order-item-row" style={{ color: 'var(--color-success)', fontSize: '.85rem' }}>
+              <span>
+                Points Earned (+15%)
+                {order.points_awarded && <span style={{ marginLeft: '.4rem', fontWeight: 600 }}>[Awarded]</span>}
+              </span>
+              <strong>+{order.points_earned.toLocaleString()} pts</strong>
+            </div>
+          )}
         </div>
 
         {/* Delivery info */}
@@ -186,7 +217,8 @@ export default function OrderTrackingPage() {
         .progress-line { position: absolute; top: 7px; left: 50%; width: 100%; height: 2px; background: var(--color-border); z-index: 0; }
         .progress-step.done .progress-line { background: var(--color-accent); }
         .order-item-block { margin-bottom: .75rem; }
-        .order-item-row { display: flex; justify-content: space-between; font-size: .9rem; }
+        .order-item-row { display: flex; justify-content: space-between; font-size: .9rem; margin-bottom: .4rem; }
+        .pts-tag { font-size: .72rem; background: rgba(232,67,30,.15); color: var(--color-accent); padding: .15rem .5rem; border-radius: 999px; font-weight: 600; margin-left: .4rem; }
         .item-spec-note { font-size: .8rem; color: var(--color-accent); font-style: italic; margin-top: .15rem; }
         .support-card { background: var(--color-surface-2); border-color: var(--color-border); }
         .support-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
