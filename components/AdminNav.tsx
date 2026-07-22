@@ -1,85 +1,89 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext';
+import { usePathname } from 'next/navigation';
 
 const links = [
-  { href: '/staff-portal-x7k2/dashboard', label: '📋 Orders Feed' },
-  { href: '/staff-portal-x7k2/dashboard/menu', label: '🍕 Menu Management' },
-  { href: '/staff-portal-x7k2/dashboard/customization', label: '🌶️ Sauces & Toppings' },
-  { href: '/staff-portal-x7k2/dashboard/analytics', label: '📊 Sales & Analytics' },
+  { href: '/staff-portal-x7k2/dashboard', label: '📊 Overview' },
+  { href: '/staff-portal-x7k2/dashboard/orders', label: '🍕 Orders' },
+  { href: '/staff-portal-x7k2/dashboard/menu', label: '📋 Menu Manager' },
+  { href: '/staff-portal-x7k2/dashboard/customization', label: '🎨 Customization' },
+  { href: '/staff-portal-x7k2/dashboard/analytics', label: '📈 Sales Reports' },
 ];
 
 export default function AdminNav() {
   const pathname = usePathname();
-  const { logout, user } = useAuth();
-  const router = useRouter();
-
-  const handleLogout = async () => {
-    await logout();
-    router.push('/staff-portal-x7k2');
-  };
 
   return (
-    <nav className="admin-nav-light">
-      <div className="admin-nav-header">
-        <span className="admin-nav-brand">🍕 Admin Portal</span>
-        <small className="admin-nav-user">{user?.name || 'Staff'}</small>
-        <div className="admin-nav-tricolor" />
-      </div>
-
-      <div className="admin-nav-links">
-        {links.map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            className={`admin-nav-link${pathname === l.href ? ' active' : ''}`}
-          >
-            {l.label}
-          </Link>
-        ))}
-      </div>
-
-      <button className="btn btn-secondary btn-sm admin-logout" onClick={handleLogout}>
-        Sign out
-      </button>
+    <aside className="demo-admin-sidebar">
+      <div className="sidebar-header-title">LOU&apos;S ADMIN</div>
+      <nav className="sidebar-nav-list">
+        {links.map((l) => {
+          const isActive = pathname === l.href || (l.href === '/staff-portal-x7k2/dashboard' && pathname === '/staff-portal-x7k2/dashboard');
+          return (
+            <Link
+              key={l.href}
+              href={l.href}
+              className={`sidebar-nav-item${isActive ? ' active' : ''}`}
+            >
+              {l.label}
+            </Link>
+          );
+        })}
+      </nav>
 
       <style>{`
-        .admin-nav-light {
-          width: 230px;
-          min-height: 100vh;
+        .demo-admin-sidebar {
           background: #FFFFFF;
-          border-right: 1px solid #E5E2DA;
+          border-radius: 16px;
+          padding: 1.25rem;
+          height: fit-content;
           display: flex;
           flex-direction: column;
-          padding: 1.5rem 1rem;
-          flex-shrink: 0;
-          box-shadow: 2px 0 8px rgba(0,0,0,0.02);
+          gap: 0.85rem;
+          box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+          border: 1px solid #E5E2DA;
         }
-        .admin-nav-header { margin-bottom: 2rem; position: relative; }
-        .admin-nav-brand { font-family: var(--font-serif); font-size: 1.2rem; font-weight: 800; color: #1A1A18; display: block; }
-        .admin-nav-user { color: #6E6E68; font-size: .78rem; display: block; margin-top: .15rem; }
-        .admin-nav-tricolor { height: 3px; background: var(--tricolor-gradient); border-radius: 3px; margin-top: .75rem; }
-        .admin-nav-links { display: flex; flex-direction: column; gap: .4rem; flex: 1; }
-        .admin-nav-link {
-          display: block;
-          padding: .65rem .85rem;
-          border-radius: var(--radius-md);
-          font-size: .9rem;
+
+        .sidebar-header-title {
+          font-weight: 800;
+          font-size: 0.78rem;
+          text-transform: uppercase;
+          color: #9CA3AF;
+          letter-spacing: 0.06em;
+          margin-bottom: 0.25rem;
+          padding-left: 8px;
+        }
+
+        .sidebar-nav-list {
+          display: flex;
+          flex-direction: column;
+          gap: 0.35rem;
+        }
+
+        .sidebar-nav-item {
           font-weight: 500;
-          color: #6E6E68;
-          transition: all var(--transition);
+          font-size: 0.92rem;
+          color: #4B5563;
+          padding: 8px 12px;
+          border-radius: 8px;
+          transition: all 0.2s ease;
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
         }
-        .admin-nav-link:hover { color: #1A1A18; background: #F3F1EC; }
-        .admin-nav-link.active {
-          background: rgba(30,75,61,0.08);
-          color: #1E4B3D;
+
+        .sidebar-nav-item:hover {
+          color: #1A1A18;
+          background: #F3F1EC;
+        }
+
+        .sidebar-nav-item.active {
           font-weight: 700;
-          border-left: 3px solid #1E4B3D;
+          color: #A11D2E;
+          background: rgba(161, 29, 46, 0.08);
         }
-        .admin-logout { margin-top: 1rem; width: 100%; }
       `}</style>
-    </nav>
+    </aside>
   );
 }
