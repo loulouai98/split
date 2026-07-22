@@ -11,7 +11,14 @@ export interface MenuItem {
   id: string;
   name: string;
   description: string;
-  price: number; // in DA (integer)
+  price: number; // in DA (original base price)
+  effective_price?: number; // actual discounted price if promo is active
+  is_promo_active?: boolean;
+  promo_percentage?: number | null;
+  promo_start?: string | null;
+  promo_end?: string | null;
+  cost_price?: number | null;
+  is_featured?: boolean;
   points_price?: number | null;
   category: string;
   image_url: string | null;
@@ -44,6 +51,7 @@ export interface OrderItem {
   name: string;
   quantity: number;
   price_at_order: number; // in DA
+  cost_at_order?: number;
   redeem_with_points: boolean;
   points_spent: number;
   base_sauce?: string | null;
@@ -88,4 +96,42 @@ export interface CartItem {
   base_sauce?: string;
   toppings?: SelectedTopping[];
   special_instructions?: string;
+}
+
+export interface RevenueArchive {
+  id: string;
+  start_date: string;
+  end_date: string;
+  total_revenue: number;
+  total_orders: number;
+  created_at: string;
+}
+
+export interface AnalyticsSummary {
+  todays_sales: {
+    revenue: number;
+    orders_count: number;
+  };
+  current_period: {
+    start_date: string;
+    revenue: number;
+    orders_count: number;
+  };
+  archives: RevenueArchive[];
+  monthly_revenue: { period: string; revenue: number; orders_count: number }[];
+  yearly_revenue: { period: string; revenue: number; orders_count: number }[];
+  profit_summary: {
+    total_revenue: number;
+    total_cogs: number;
+    net_profit: number;
+    margin_pct: number;
+  };
+  item_margins: {
+    name: string;
+    units_sold: number;
+    item_revenue: number;
+    item_cogs: number;
+    net_profit: number;
+    margin_pct: number;
+  }[];
 }

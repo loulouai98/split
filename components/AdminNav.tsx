@@ -8,6 +8,7 @@ const links = [
   { href: '/staff-portal-x7k2/dashboard', label: '📋 Orders' },
   { href: '/staff-portal-x7k2/dashboard/menu', label: '🍕 Menu' },
   { href: '/staff-portal-x7k2/dashboard/customization', label: '🌶️ Sauces & Toppings' },
+  { href: '/staff-portal-x7k2/dashboard/analytics', label: '📊 Sales & Analytics' },
 ];
 
 export default function AdminNav() {
