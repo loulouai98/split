@@ -8,7 +8,9 @@ const links = [
   { href: '/staff-portal-x7k2/dashboard/orders', label: '🍕 Orders' },
   { href: '/staff-portal-x7k2/dashboard/menu', label: '📋 Menu Manager' },
   { href: '/staff-portal-x7k2/dashboard/customization', label: '🎨 Customization' },
+  { href: '/staff-portal-x7k2/dashboard/customers', label: '👥 Customers' },
   { href: '/staff-portal-x7k2/dashboard/analytics', label: '📈 Sales Reports' },
+  { href: '/staff-portal-x7k2/dashboard/scanner', label: '📷 QR Scanner' },
 ];
 
 export default function AdminNav() {
@@ -19,7 +21,7 @@ export default function AdminNav() {
       <div className="sidebar-header-title">LOU&apos;S ADMIN</div>
       <nav className="sidebar-nav-list">
         {links.map((l) => {
-          const isActive = pathname === l.href || (l.href === '/staff-portal-x7k2/dashboard' && pathname === '/staff-portal-x7k2/dashboard');
+          const isActive = pathname === l.href;
           return (
             <Link
               key={l.href}
