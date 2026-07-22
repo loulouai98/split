@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 const links = [
   { href: '/staff-portal-x7k2/dashboard', label: '📋 Orders' },
   { href: '/staff-portal-x7k2/dashboard/menu', label: '🍕 Menu' },
+  { href: '/staff-portal-x7k2/dashboard/customization', label: '🌶️ Sauces & Toppings' },
 ];
 
 export default function AdminNav() {

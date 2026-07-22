@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Order } from '@/lib/types';
+import { Order, SelectedTopping } from '@/lib/types';
 
 const STATUS_OPTIONS = ['pending', 'accepted', 'preparing', 'ready_for_pickup', 'out_for_delivery', 'completed', 'declined'];
 const STATUS_LABELS: Record<string, string> = {
@@ -16,23 +16,31 @@ const STATUS_LABELS: Record<string, string> = {
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<(Order & { user?: { name: string; email: string | null; phone: string | null; points_balance?: number } })[]>([]);
+  const [storeOpen, setStoreOpen] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updating, setUpdating] = useState<string | null>(null);
+  const [togglingStore, setTogglingStore] = useState(false);
 
   // Decline modal state
   const [declineTargetId, setDeclineTargetId] = useState<string | null>(null);
   const [declineReasonInput, setDeclineReasonInput] = useState('');
 
-  const fetchOrders = async () => {
+  const fetchDashboardData = async () => {
     try {
-      const res = await fetch('/api/admin/orders', {
-        credentials: 'include',
-        headers: { Accept: 'application/json' },
-      });
-      if (!res.ok) { setError('Failed to load orders.'); return; }
-      const data = await res.json();
-      setOrders(data.orders);
+      const [ordersRes, customRes] = await Promise.all([
+        fetch('/api/admin/orders', { credentials: 'include', headers: { Accept: 'application/json' } }),
+        fetch('/api/admin/customization', { credentials: 'include', headers: { Accept: 'application/json' } }),
+      ]);
+      
+      if (!ordersRes.ok) { setError('Failed to load orders.'); return; }
+      const ordersData = await ordersRes.json();
+      setOrders(ordersData.orders || []);
+
+      if (customRes.ok) {
+        const customData = await customRes.json();
+        setStoreOpen(customData.store_open);
+      }
     } catch {
       setError('Network error.');
     } finally {
@@ -41,11 +49,27 @@ export default function AdminOrdersPage() {
   };
 
   useEffect(() => {
-    fetchOrders();
-    // 10s auto-polling interval for live admin dashboard feeds
-    const t = setInterval(fetchOrders, 10000);
+    fetchDashboardData();
+    const t = setInterval(fetchDashboardData, 10000);
     return () => clearInterval(t);
   }, []);
+
+  const toggleStoreStatus = async () => {
+    setTogglingStore(true);
+    try {
+      const res = await fetch('/api/admin/settings/store-status', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ store_open: !storeOpen }),
+        credentials: 'include',
+      });
+      if (res.ok) {
+        setStoreOpen(!storeOpen);
+      }
+    } finally {
+      setTogglingStore(false);
+    }
+  };
 
   const handleStatusChange = async (orderId: string, newStatus: string) => {
     if (newStatus === 'declined') {
@@ -67,7 +91,7 @@ export default function AdminOrdersPage() {
       });
       if (res.ok) {
         setDeclineTargetId(null);
-        await fetchOrders();
+        await fetchDashboardData();
       } else {
         setError('Failed to update status.');
       }
@@ -84,12 +108,31 @@ export default function AdminOrdersPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
+      {/* Top Admin Header & Store Status Control */}
+      <div className="admin-header-bar card" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h1>Incoming Orders</h1>
-          <p>{orders.length} total orders · Live feed (auto-updates every 10s)</p>
+          <h1 style={{ fontSize: '1.4rem', margin: 0 }}>Incoming Orders</h1>
+          <p style={{ fontSize: '.85rem', color: 'var(--color-muted)', margin: 0 }}>
+            {orders.length} total orders · Live feed (auto-updates every 10s)
+          </p>
         </div>
-        <button className="btn btn-secondary btn-sm" onClick={fetchOrders}>↻ Refresh Feed</button>
+
+        {/* Level 1 Availability: Store Open / Closed Toggle Switch */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}>
+            <span style={{ fontSize: '.88rem', fontWeight: 600, color: storeOpen ? 'var(--color-success)' : 'var(--color-danger)' }}>
+              {storeOpen ? '🟢 Store OPEN' : '🔴 Store CLOSED'}
+            </span>
+            <button
+              className={`btn btn-sm ${storeOpen ? 'btn-danger' : 'btn-primary'}`}
+              onClick={toggleStoreStatus}
+              disabled={togglingStore}
+            >
+              {togglingStore ? 'Updating…' : storeOpen ? 'Close Store' : 'Open Store'}
+            </button>
+          </div>
+          <button className="btn btn-secondary btn-sm" onClick={fetchDashboardData}>↻ Refresh Feed</button>
+        </div>
       </div>
 
       {error && <div className="alert-error" style={{ marginBottom: '1.5rem' }}>{error}</div>}
@@ -140,38 +183,60 @@ export default function AdminOrdersPage() {
               </p>
             )}
 
-            {/* Items with per-item special instructions and points redemption badges */}
+            {/* Items with sauce & toppings breakdown */}
             <div className="aoc-items-list" style={{ marginBottom: '.75rem' }}>
-              {order.items.map((item) => (
-                <div key={item.id} className="aoc-item-row">
-                  <span className="aoc-item-chip">
-                    {item.name} ×{item.quantity}
-                    {item.redeem_with_points && (
-                      <span style={{ marginLeft: '.3rem', color: 'var(--color-accent)' }}>[⭐ {item.points_spent} pts]</span>
+              {order.items.map((item) => {
+                const toppingsArray: SelectedTopping[] = typeof item.toppings === 'string'
+                  ? JSON.parse(item.toppings || '[]')
+                  : (item.toppings || []);
+
+                return (
+                  <div key={item.id} className="aoc-item-block" style={{ borderBottom: '1px dashed var(--color-border)', paddingBottom: '.4rem', marginBottom: '.4rem' }}>
+                    <div className="aoc-item-row">
+                      <span className="aoc-item-chip">
+                        {item.name} ×{item.quantity}
+                        {item.redeem_with_points && (
+                          <span style={{ marginLeft: '.3rem', color: 'var(--color-accent)' }}>[⭐ {item.points_spent} pts]</span>
+                        )}
+                      </span>
+                      <span style={{ fontSize: '.85rem', fontWeight: 600 }}>
+                        {(item.price_at_order * item.quantity).toLocaleString()} DA
+                      </span>
+                    </div>
+
+                    {item.base_sauce && (
+                      <p style={{ fontSize: '.78rem', color: 'var(--color-muted)', margin: '0 0 .15rem' }}>
+                        Sauce: <strong>{item.base_sauce}</strong>
+                      </p>
                     )}
-                  </span>
-                  {item.special_instructions && (
-                    <span className="aoc-item-instruction">
-                      📝 Note: &quot;{item.special_instructions}&quot;
-                    </span>
-                  )}
-                </div>
-              ))}
+                    {toppingsArray.length > 0 && (
+                      <p style={{ fontSize: '.78rem', color: 'var(--color-muted)', margin: '0 0 .15rem' }}>
+                        Toppings: {toppingsArray.map(t => `${t.name} (+${t.grams}g, +${t.price}DA)`).join(', ')}
+                      </p>
+                    )}
+                    {item.special_instructions && (
+                      <span className="aoc-item-instruction">
+                        📝 Note: &quot;{item.special_instructions}&quot;
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             {/* Delivery address / instructions */}
             {order.delivery_address && (
-              <p style={{ fontSize: '.82rem', color: 'var(--color-muted)', marginBottom: '.5rem' }}>
+              <p style={{ fontSize: '.82rem', color: 'var(--color-muted)', marginBottom: '.3rem' }}>
                 📍 Address: {order.delivery_address}
               </p>
             )}
             {order.delivery_instructions && (
-              <p style={{ fontSize: '.82rem', color: 'var(--color-muted)', marginBottom: '.5rem' }}>
+              <p style={{ fontSize: '.82rem', color: 'var(--color-muted)', marginBottom: '.3rem' }}>
                 📝 Delivery Note: {order.delivery_instructions}
               </p>
             )}
             {order.decline_reason && (
-              <p style={{ fontSize: '.82rem', color: 'var(--color-danger)', marginBottom: '.5rem' }}>
+              <p style={{ fontSize: '.82rem', color: 'var(--color-danger)', marginBottom: '.3rem' }}>
                 ❌ Decline Reason: {order.decline_reason}
               </p>
             )}
@@ -227,9 +292,9 @@ export default function AdminOrdersPage() {
       <style>{`
         .aoc-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: .75rem; }
         .aoc-items-list { display: flex; flex-direction: column; gap: .35rem; }
-        .aoc-item-row { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+        .aoc-item-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .2rem; }
         .aoc-item-chip { background: var(--color-surface-2); border: 1px solid var(--color-border); padding: .2rem .6rem; border-radius: 999px; font-size: .78rem; font-weight: 600; }
-        .aoc-item-instruction { font-size: .78rem; color: var(--color-accent); font-style: italic; }
+        .aoc-item-instruction { font-size: .78rem; color: var(--color-accent); font-style: italic; display: block; }
         .aoc-footer { display: flex; align-items: center; gap: .75rem; margin-top: .5rem; }
         .status-select {
           background: var(--color-surface-2);

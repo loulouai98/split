@@ -33,7 +33,6 @@ export default function CartPage() {
   }
 
   const userPoints = user?.points_balance || 0;
-  // Calculate remaining points user has after currently toggled items
   const remainingPoints = userPoints - pointsTotal;
   const estimatedPointsEarned = Math.round(cashTotal * 0.15);
 
@@ -79,9 +78,6 @@ export default function CartPage() {
           <div className="cart-items">
             {items.map((item) => {
               const itemPointsCost = (item.points_price ?? item.price) * item.quantity;
-              
-              // Calculate points needed if we were to toggle this item ON
-              // If item is currently OFF, we need itemPointsCost available from remainingPoints
               const canAffordPoints = item.redeem_with_points || (remainingPoints >= itemPointsCost);
 
               return (
@@ -91,7 +87,27 @@ export default function CartPage() {
                       <span className="cart-item-emoji">🍕</span>
                       <div>
                         <strong>{item.name}</strong>
-                        <p>
+                        
+                        {/* Base sauce display */}
+                        {item.base_sauce && (
+                          <span style={{ display: 'block', fontSize: '.8rem', color: 'var(--color-muted)' }}>
+                            Sauce: <strong>{item.base_sauce}</strong>
+                          </span>
+                        )}
+
+                        {/* Toppings breakdown display */}
+                        {item.toppings && item.toppings.length > 0 && (
+                          <div style={{ fontSize: '.78rem', color: 'var(--color-muted)', marginTop: '.15rem' }}>
+                            Toppings:{' '}
+                            {item.toppings.map((t, idx) => (
+                              <span key={t.id}>
+                                {t.name} (+{t.grams}g, +{t.price}DA){idx < item.toppings!.length - 1 ? ', ' : ''}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        <p style={{ marginTop: '.2rem' }}>
                           {item.price.toLocaleString()} DA each
                           {item.points_price && item.points_price !== item.price && (
                             <span style={{ fontSize: '.78rem', color: 'var(--color-accent)', marginLeft: '.5rem' }}>
@@ -101,6 +117,7 @@ export default function CartPage() {
                         </p>
                       </div>
                     </div>
+
                     <div className="cart-item-controls">
                       <button
                         className="qty-btn"
@@ -118,6 +135,7 @@ export default function CartPage() {
                         onClick={() => removeItem(item.menuItemId)}
                       >Remove</button>
                     </div>
+
                     <div className="cart-item-total">
                       {item.redeem_with_points ? (
                         <span style={{ color: 'var(--color-accent)' }}>
@@ -129,7 +147,7 @@ export default function CartPage() {
                     </div>
                   </div>
 
-                  {/* Points redemption toggle switch per line item */}
+                  {/* Points redemption toggle switch */}
                   <div className="cart-item-redemption">
                     <div className="toggle-wrapper">
                       <label className="switch">
@@ -166,7 +184,7 @@ export default function CartPage() {
                     <input
                       id={`instructions-${item.menuItemId}`}
                       type="text"
-                      placeholder="e.g. No onions, extra crispy, well done..."
+                      placeholder="e.g. Extra crispy, well done..."
                       value={item.special_instructions || ''}
                       onChange={(e) => updateInstructions(item.menuItemId, e.target.value)}
                     />
@@ -233,7 +251,6 @@ export default function CartPage() {
         .cart-item-info { display: flex; align-items: center; gap: .75rem; flex: 1; min-width: 160px; }
         .cart-item-emoji { font-size: 2rem; }
         .cart-item-info strong { display: block; margin-bottom: .15rem; }
-        .cart-item-info p { font-size: .85rem; margin: 0; }
         .cart-item-controls { display: flex; align-items: center; gap: .5rem; }
         .qty-btn { width: 32px; height: 32px; border-radius: var(--radius-sm); border: 1px solid var(--color-border); background: var(--color-surface-2); color: var(--color-text); font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: all var(--transition); }
         .qty-btn:hover { border-color: var(--color-accent); color: var(--color-accent); }
@@ -244,7 +261,6 @@ export default function CartPage() {
         .toggle-label { font-size: .85rem; }
         .insufficient-pts-note { font-size: .78rem; color: var(--color-warning); font-weight: 500; }
         
-        /* Toggle Switch CSS */
         .switch { position: relative; display: inline-block; width: 38px; height: 22px; }
         .switch input { opacity: 0; width: 0; height: 0; }
         .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--color-border); transition: .2s; }

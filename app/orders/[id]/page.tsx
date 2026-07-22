@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Order } from '@/lib/types';
+import { Order, SelectedTopping } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -37,7 +37,6 @@ export default function OrderTrackingPage() {
       }
       const data = await res.json();
       setOrder(data.order);
-      // Refresh user to update points balance if points were awarded or refunded
       refreshUser();
     } catch {
       setError('Failed to load order.');
@@ -48,7 +47,6 @@ export default function OrderTrackingPage() {
 
   useEffect(() => {
     fetchOrder();
-    // Auto-refresh every 10 seconds per requirements
     const timer = setInterval(fetchOrder, 10000);
     return () => clearInterval(timer);
   }, [id]);
@@ -65,7 +63,6 @@ export default function OrderTrackingPage() {
   const statusIdx = stepsList.indexOf(currentStatusKey);
   const isDeclined = order.status === 'declined';
 
-  // Support pre-filled text
   const waText = encodeURIComponent(`Hello Lou's Pizza, I need help with my order #${order.id}`);
   const mailSubject = encodeURIComponent(`Help with order #${order.id}`);
   const mailBody = encodeURIComponent(`Hi Lou's Pizza team,\n\nI need assistance regarding my order #${order.id}.\n\nDetails:\n`);
@@ -106,33 +103,46 @@ export default function OrderTrackingPage() {
           </div>
         )}
 
-        {/* Order items with points redemption tags */}
+        {/* Order items with sauce, toppings & points tags */}
         <div className="card" style={{ marginTop: '1.5rem' }}>
           <h3 style={{ marginBottom: '1rem' }}>Items</h3>
-          {order.items.map((item) => (
-            <div key={item.id} className="order-item-block">
-              <div className="order-item-row">
-                <span>
-                  {item.name} × {item.quantity}
-                  {item.redeem_with_points && (
-                    <span className="pts-tag">
-                      ⭐ Points
-                    </span>
-                  )}
-                </span>
-                <span>
-                  {item.redeem_with_points
-                    ? `${(item.points_spent || 0).toLocaleString()} pts`
-                    : `${(item.price_at_order * item.quantity).toLocaleString()} DA`}
-                </span>
+          {order.items.map((item) => {
+            const toppingsArray: SelectedTopping[] = typeof item.toppings === 'string'
+              ? JSON.parse(item.toppings || '[]')
+              : (item.toppings || []);
+
+            return (
+              <div key={item.id} className="order-item-block">
+                <div className="order-item-row">
+                  <span>
+                    {item.name} × {item.quantity}
+                    {item.redeem_with_points && (
+                      <span className="pts-tag">⭐ Points</span>
+                    )}
+                  </span>
+                  <span>
+                    {item.redeem_with_points
+                      ? `${(item.points_spent || 0).toLocaleString()} pts`
+                      : `${(item.price_at_order * item.quantity).toLocaleString()} DA`}
+                  </span>
+                </div>
+
+                {item.base_sauce && (
+                  <p className="item-detail-note">Sauce: {item.base_sauce}</p>
+                )}
+                {toppingsArray.length > 0 && (
+                  <p className="item-detail-note">
+                    Toppings: {toppingsArray.map(t => `${t.name} (+${t.grams}g)`).join(', ')}
+                  </p>
+                )}
+                {item.special_instructions && (
+                  <p className="item-spec-note">
+                    📝 Note: &quot;{item.special_instructions}&quot;
+                  </p>
+                )}
               </div>
-              {item.special_instructions && (
-                <p className="item-spec-note">
-                  📝 Note: &quot;{item.special_instructions}&quot;
-                </p>
-              )}
-            </div>
-          ))}
+            );
+          })}
           <hr style={{ borderColor: 'var(--color-border)', margin: '1rem 0' }} />
           
           {/* Summary breakdown */}
@@ -217,8 +227,9 @@ export default function OrderTrackingPage() {
         .progress-line { position: absolute; top: 7px; left: 50%; width: 100%; height: 2px; background: var(--color-border); z-index: 0; }
         .progress-step.done .progress-line { background: var(--color-accent); }
         .order-item-block { margin-bottom: .75rem; }
-        .order-item-row { display: flex; justify-content: space-between; font-size: .9rem; margin-bottom: .4rem; }
+        .order-item-row { display: flex; justify-content: space-between; font-size: .9rem; margin-bottom: .25rem; }
         .pts-tag { font-size: .72rem; background: rgba(232,67,30,.15); color: var(--color-accent); padding: .15rem .5rem; border-radius: 999px; font-weight: 600; margin-left: .4rem; }
+        .item-detail-note { font-size: .8rem; color: var(--color-muted); margin: 0; }
         .item-spec-note { font-size: .8rem; color: var(--color-accent); font-style: italic; margin-top: .15rem; }
         .support-card { background: var(--color-surface-2); border-color: var(--color-border); }
         .support-actions { display: flex; gap: .75rem; flex-wrap: wrap; }

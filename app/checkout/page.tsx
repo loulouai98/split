@@ -72,6 +72,8 @@ export default function CheckoutPage() {
           menu_item_id: i.menuItemId,
           quantity: i.quantity,
           redeem_with_points: !!i.redeem_with_points,
+          base_sauce: i.base_sauce || null,
+          toppings: i.toppings || null,
           special_instructions: i.special_instructions || null,
         })),
       };
@@ -209,6 +211,17 @@ export default function CheckoutPage() {
                         : `${(item.price * item.quantity).toLocaleString()} DA`}
                     </span>
                   </div>
+
+                  {item.base_sauce && (
+                    <p style={{ fontSize: '.78rem', color: 'var(--color-muted)', margin: 0 }}>
+                      Sauce: {item.base_sauce}
+                    </p>
+                  )}
+                  {item.toppings && item.toppings.length > 0 && (
+                    <p style={{ fontSize: '.78rem', color: 'var(--color-muted)', margin: 0 }}>
+                      Toppings: {item.toppings.map(t => `${t.name} (+${t.grams}g)`).join(', ')}
+                    </p>
+                  )}
                   {item.special_instructions && (
                     <p style={{ fontSize: '.78rem', color: 'var(--color-muted)', fontStyle: 'italic', margin: 0 }}>
                       Note: &quot;{item.special_instructions}&quot;
