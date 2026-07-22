@@ -6,7 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 
 const links = [
   { href: '/staff-portal-x7k2/dashboard', label: '📋 Orders' },
-  { href: '/staff-portal-x7k2/dashboard/menu', label: '🍕 Menu' },
+  { href: '/staff-portal-x7k2/dashboard/menu', label: '🍕 Menu Management' },
   { href: '/staff-portal-x7k2/dashboard/customization', label: '🌶️ Sauces & Toppings' },
   { href: '/staff-portal-x7k2/dashboard/analytics', label: '📊 Sales & Analytics' },
 ];
@@ -24,9 +24,11 @@ export default function AdminNav() {
   return (
     <nav className="admin-nav">
       <div className="admin-nav-header">
-        <span>🍕 Admin</span>
-        <small>{user?.name}</small>
+        <span className="admin-nav-brand">🍕 Admin Portal</span>
+        <small className="admin-nav-user">{user?.name || 'Staff'}</small>
+        <div className="admin-nav-tricolor" />
       </div>
+
       <div className="admin-nav-links">
         {links.map((l) => (
           <Link
@@ -38,28 +40,30 @@ export default function AdminNav() {
           </Link>
         ))}
       </div>
+
       <button className="btn btn-ghost btn-sm admin-logout" onClick={handleLogout}>
         Sign out
       </button>
 
       <style>{`
         .admin-nav {
-          width: 220px;
+          width: 230px;
           min-height: 100vh;
-          background: var(--color-surface);
+          background: #151513; /* Near-black background */
           border-right: 1px solid var(--color-border);
           display: flex;
           flex-direction: column;
           padding: 1.5rem 1rem;
           flex-shrink: 0;
         }
-        .admin-nav-header { margin-bottom: 2rem; }
-        .admin-nav-header span { font-size: 1.1rem; font-weight: 800; display: block; }
-        .admin-nav-header small { color: var(--color-muted); font-size: .78rem; }
-        .admin-nav-links { display: flex; flex-direction: column; gap: .35rem; flex: 1; }
+        .admin-nav-header { margin-bottom: 2rem; position: relative; }
+        .admin-nav-brand { font-family: var(--font-serif); font-size: 1.15rem; font-weight: 800; color: var(--color-text); display: block; }
+        .admin-nav-user { color: var(--color-muted); font-size: .78rem; display: block; margin-top: .15rem; }
+        .admin-nav-tricolor { height: 3px; background: var(--tricolor-gradient); border-radius: 3px; margin-top: .75rem; }
+        .admin-nav-links { display: flex; flex-direction: column; gap: .4rem; flex: 1; }
         .admin-nav-link {
           display: block;
-          padding: .6rem .85rem;
+          padding: .65rem .85rem;
           border-radius: var(--radius-md);
           font-size: .9rem;
           font-weight: 500;
@@ -67,7 +71,7 @@ export default function AdminNav() {
           transition: all var(--transition);
         }
         .admin-nav-link:hover { color: var(--color-text); background: var(--color-surface-2); }
-        .admin-nav-link.active { background: rgba(232,67,30,.12); color: var(--color-accent); font-weight: 600; }
+        .admin-nav-link.active { background: rgba(30,75,61,.3); color: #4ADE80; font-weight: 700; border-left: 3px solid var(--color-pine); }
         .admin-logout { margin-top: 1rem; width: 100%; }
       `}</style>
     </nav>
