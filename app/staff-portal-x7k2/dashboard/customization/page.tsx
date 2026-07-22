@@ -118,10 +118,10 @@ export default function AdminCustomizationPage() {
 
   return (
     <div>
-      <div className="card" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="admin-card-white" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h1>Sauces, Toppings & Store Status</h1>
-          <p>Level 1 (Store), Level 3 (Toppings), Level 4 (Sauces) availability controls</p>
+          <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.6rem', color: '#1E1E1C', margin: 0 }}>Sauces, Toppings & Store Status</h1>
+          <p style={{ fontSize: '.88rem', color: '#666560', margin: 0 }}>Level 1 (Store), Level 3 (Toppings), Level 4 (Sauces) availability controls</p>
         </div>
         <button
           className={`btn ${storeOpen ? 'btn-danger' : 'btn-primary'}`}
@@ -137,9 +137,11 @@ export default function AdminCustomizationPage() {
       {!loading && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
           {/* Base Sauces Section */}
-          <div className="card">
-            <h2>Base Sauces (Always Free)</h2>
-            <p style={{ fontSize: '.85rem', marginBottom: '1rem' }}>Level 4 Availability Toggle</p>
+          <div className="admin-card-white">
+            <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.25rem', color: '#1E1E1C', marginBottom: '.2rem' }}>
+              Base Sauces (Always Free)
+            </h2>
+            <p style={{ fontSize: '.85rem', color: '#666560', marginBottom: '1rem' }}>Level 4 Availability Toggle</p>
 
             <form onSubmit={handleAddSauce} style={{ display: 'flex', gap: '.5rem', marginBottom: '1.25rem' }}>
               <input
@@ -148,15 +150,15 @@ export default function AdminCustomizationPage() {
                 value={sauceName}
                 onChange={(e) => setSauceName(e.target.value)}
                 required
-                style={{ flex: 1, background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: '#fff', padding: '.4rem .7rem', borderRadius: 'var(--radius-sm)' }}
+                style={{ flex: 1, background: '#F5F3ED', border: '1px solid #E6E4DF', color: '#1E1E1C', padding: '.45rem .75rem', borderRadius: 'var(--radius-sm)' }}
               />
               <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>+ Add</button>
             </form>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '.6rem' }}>
               {sauces.map((sauce) => (
-                <div key={sauce.id} className="custom-item-row card" style={{ padding: '.6rem .9rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontWeight: 600, textDecoration: !sauce.available ? 'line-through' : 'none', opacity: !sauce.available ? 0.5 : 1 }}>
+                <div key={sauce.id} className="custom-item-row" style={{ padding: '.65rem .9rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#FBF9F5', border: '1px solid #E6E4DF', borderRadius: '10px' }}>
+                  <span style={{ fontWeight: 600, color: '#1E1E1C', textDecoration: !sauce.available ? 'line-through' : 'none', opacity: !sauce.available ? 0.5 : 1 }}>
                     {sauce.name}
                   </span>
                   <div style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
@@ -174,9 +176,11 @@ export default function AdminCustomizationPage() {
           </div>
 
           {/* Toppings Section */}
-          <div className="card">
-            <h2>Toppings (+50g Portions)</h2>
-            <p style={{ fontSize: '.85rem', marginBottom: '1rem' }}>Level 3 Availability & Price/50g</p>
+          <div className="admin-card-white">
+            <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.25rem', color: '#1E1E1C', marginBottom: '.2rem' }}>
+              Toppings (+50g Portions)
+            </h2>
+            <p style={{ fontSize: '.85rem', color: '#666560', marginBottom: '1rem' }}>Level 3 Availability & Price/50g</p>
 
             <form onSubmit={handleAddTopping} style={{ display: 'flex', gap: '.5rem', marginBottom: '1.25rem' }}>
               <input
@@ -185,7 +189,7 @@ export default function AdminCustomizationPage() {
                 value={toppingName}
                 onChange={(e) => setToppingName(e.target.value)}
                 required
-                style={{ flex: 2, background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: '#fff', padding: '.4rem .7rem', borderRadius: 'var(--radius-sm)' }}
+                style={{ flex: 2, background: '#F5F3ED', border: '1px solid #E6E4DF', color: '#1E1E1C', padding: '.45rem .75rem', borderRadius: 'var(--radius-sm)' }}
               />
               <input
                 type="number"
@@ -194,19 +198,19 @@ export default function AdminCustomizationPage() {
                 onChange={(e) => setToppingPrice(e.target.value)}
                 required
                 min="0"
-                style={{ flex: 1, background: 'var(--color-surface-2)', border: '1px solid var(--color-border)', color: '#fff', padding: '.4rem .7rem', borderRadius: 'var(--radius-sm)' }}
+                style={{ flex: 1, background: '#F5F3ED', border: '1px solid #E6E4DF', color: '#1E1E1C', padding: '.45rem .75rem', borderRadius: 'var(--radius-sm)' }}
               />
               <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>+ Add</button>
             </form>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '.6rem' }}>
               {toppings.map((topping) => (
-                <div key={topping.id} className="custom-item-row card" style={{ padding: '.6rem .9rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div key={topping.id} className="custom-item-row" style={{ padding: '.65rem .9rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#FBF9F5', border: '1px solid #E6E4DF', borderRadius: '10px' }}>
                   <div>
-                    <span style={{ fontWeight: 600, textDecoration: !topping.available ? 'line-through' : 'none', opacity: !topping.available ? 0.5 : 1 }}>
+                    <span style={{ fontWeight: 600, color: '#1E1E1C', textDecoration: !topping.available ? 'line-through' : 'none', opacity: !topping.available ? 0.5 : 1 }}>
                       {topping.name}
                     </span>
-                    <span style={{ display: 'block', fontSize: '.78rem', color: 'var(--color-accent)' }}>
+                    <span style={{ display: 'block', fontSize: '.78rem', color: '#A11D2E', fontFamily: 'var(--font-mono)' }}>
                       +{topping.price_per_50g} DA / 50g
                     </span>
                   </div>
@@ -225,6 +229,17 @@ export default function AdminCustomizationPage() {
           </div>
         </div>
       )}
+
+      <style>{`
+        .admin-card-white {
+          background: #FFFFFF;
+          border: 1px solid #E6E4DF;
+          border-radius: 16px;
+          padding: 1.5rem;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+          color: #1E1E1C;
+        }
+      `}</style>
     </div>
   );
 }

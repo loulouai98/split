@@ -1,43 +1,39 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap');
 
 :root {
-  /* Centralized Theme Tokens — Italian Modern Visual Theme */
-  --bg-dark: #1A1A18;             /* Near-black */
-  --bg-dark-surface: #242422;
-  --bg-dark-surface-2: #2E2E2A;
-  
-  --bg-light: #FAF9F6;            /* Off-white warm canvas */
-  --bg-light-surface: #FFFFFF;
-  --bg-light-surface-2: #F3F1EC;
+  /* Centralized Theme Tokens — Light Italian Modern Visual Theme */
+  --bg-light: #FBF9F5;            /* Warm off-white canvas */
+  --bg-light-surface: #FFFFFF;    /* Crisp white cards & surfaces */
+  --bg-light-surface-2: #F5F3ED;  /* Subtle input/chip background */
   
   --color-pine: #1E4B3D;          /* Pine green */
   --color-pine-light: #265F4E;
+  --color-pine-bg: rgba(30, 75, 61, 0.08);
+
   --color-tomato: #A11D2E;        /* Tomato red */
   --color-tomato-hover: #B82337;
-  --color-gold: #D4AF37;          /* Muted gold for points */
-  --color-gold-bg: rgba(212, 175, 55, 0.15);
-  --color-gold-border: rgba(212, 175, 55, 0.35);
+  --color-tomato-bg: rgba(161, 29, 46, 0.08);
 
-  --color-text-dark: #FAF9F6;
-  --color-muted-dark: #A3A39F;
-  --color-border-dark: #383834;
+  --color-gold: #C5A059;          /* Muted gold for points */
+  --color-gold-bg: rgba(197, 160, 89, 0.12);
+  --color-gold-border: rgba(197, 160, 89, 0.35);
 
-  --color-text-light: #1A1A18;
-  --color-muted-light: #6E6E68;
-  --color-border-light: #E5E2DA;
+  --color-text-main: #1E1E1C;     /* High-contrast charcoal text */
+  --color-text-muted: #666560;    /* Medium contrast muted text */
+  --color-border-main: #E6E4DF;   /* Crisp subtle border */
 
-  /* Global System Defaults (Dark-mode priority with warm Italian accents) */
-  --color-bg: var(--bg-dark);
-  --color-surface: var(--bg-dark-surface);
-  --color-surface-2: var(--bg-dark-surface-2);
-  --color-text: var(--color-text-dark);
-  --color-muted: var(--color-muted-dark);
-  --color-border: var(--color-border-dark);
+  /* Global System Defaults (Light-mode priority) */
+  --color-bg: var(--bg-light);
+  --color-surface: var(--bg-light-surface);
+  --color-surface-2: var(--bg-light-surface-2);
+  --color-text: var(--color-text-main);
+  --color-muted: var(--color-text-muted);
+  --color-border: var(--color-border-main);
   --color-accent: var(--color-tomato);
   --color-primary: var(--color-pine);
-  --color-success: #22C55E;
-  --color-warning: #F59E0B;
-  --color-danger: #EF4444;
+  --color-success: #1E4B3D;
+  --color-warning: #D97706;
+  --color-danger: #A11D2E;
 
   /* Typography Scale */
   --font-serif: 'Playfair Display', Georgia, serif;
@@ -45,15 +41,15 @@
   --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
 
   /* Signature Italian Tricolor Accent Gradient */
-  --tricolor-gradient: linear-gradient(90deg, #1E4B3D 0% 33.33%, #FAF9F6 33.33% 66.66%, #A11D2E 66.66% 100%);
+  --tricolor-gradient: linear-gradient(90deg, #1E4B3D 0% 33.33%, #FBF9F5 33.33% 66.66%, #A11D2E 66.66% 100%);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
   --radius-xl: 24px;
   --transition: 0.2s ease;
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
-  --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
-  --shadow-lg: 0 10px 30px rgba(0,0,0,0.5);
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.03);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.06);
+  --shadow-lg: 0 10px 30px rgba(0,0,0,0.08);
 }
 
 *, *::before, *::after {
@@ -75,6 +71,7 @@ body {
 h1, h2, h3, h4, .font-serif, .hero-title, .page-title, .section-title {
   font-family: var(--font-serif);
   font-weight: 700;
+  color: var(--color-text-main);
   letter-spacing: -0.01em;
 }
 
@@ -82,6 +79,7 @@ h1, h2, h3, h4, .font-serif, .hero-title, .page-title, .section-title {
 .price, .menu-price, .cart-item-total, .summary-total, .kpi-value, .price-mono {
   font-family: var(--font-mono);
   font-weight: 700;
+  color: var(--color-text-main);
 }
 
 a {
@@ -96,8 +94,9 @@ button, input, select, textarea {
 
 /* Layout Utilities */
 .page {
-  min-height: calc(100vh - 64px);
-  padding: 2rem 0 4rem;
+  min-height: calc(100vh - 70px);
+  padding: 2.5rem 0 5rem;
+  background-color: var(--color-bg);
 }
 
 .container {
@@ -127,15 +126,17 @@ button, input, select, textarea {
 .page-title {
   font-size: 2.25rem;
   margin-bottom: 0.25rem;
+  color: var(--color-text-main);
 }
 
 /* Component: Cards */
 .card {
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background-color: var(--bg-light-surface);
+  border: 1px solid var(--color-border-main);
   border-radius: var(--radius-lg);
   padding: 1.5rem;
   box-shadow: var(--shadow-sm);
+  color: var(--color-text-main);
 }
 
 .grid-auto {
@@ -168,48 +169,51 @@ button, input, select, textarea {
 .btn-primary:hover:not(:disabled) {
   background-color: var(--color-tomato-hover);
   transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(161, 29, 46, 0.25);
 }
 
 .btn-pine {
   background-color: var(--color-pine);
-  color: var(--bg-light);
+  color: #FFFFFF;
 }
 
 .btn-pine:hover:not(:disabled) {
   background-color: var(--color-pine-light);
   transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(30, 75, 61, 0.25);
 }
 
 .btn-secondary {
-  background-color: var(--color-surface-2);
-  color: var(--color-text);
-  border-color: var(--color-border);
+  background-color: var(--bg-light-surface-2);
+  color: var(--color-text-main);
+  border-color: var(--color-border-main);
 }
 
 .btn-secondary:hover:not(:disabled) {
   border-color: var(--color-pine);
   color: var(--color-pine);
+  background-color: #FFFFFF;
 }
 
 .btn-ghost {
   background: transparent;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .btn-ghost:hover:not(:disabled) {
-  color: var(--color-text);
-  background: var(--color-surface-2);
+  color: var(--color-text-main);
+  background: var(--bg-light-surface-2);
 }
 
 .btn-danger {
-  background-color: rgba(239, 68, 68, 0.15);
-  color: var(--color-danger);
-  border-color: rgba(239, 68, 68, 0.3);
+  background-color: rgba(161, 29, 46, 0.1);
+  color: var(--color-tomato);
+  border-color: rgba(161, 29, 46, 0.25);
 }
 
 .btn-danger:hover:not(:disabled) {
-  background-color: var(--color-danger);
-  color: #fff;
+  background-color: var(--color-tomato);
+  color: #FFFFFF;
 }
 
 .btn-sm {
@@ -242,16 +246,16 @@ button, input, select, textarea {
 .form-group label {
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .form-group input,
 .form-group select,
 .form-group textarea {
-  background-color: var(--color-surface-2);
-  border: 1px solid var(--color-border);
+  background-color: var(--bg-light-surface-2);
+  border: 1px solid var(--color-border-main);
   border-radius: var(--radius-sm);
-  color: var(--color-text);
+  color: var(--color-text-main);
   padding: 0.65rem 0.9rem;
   font-size: 0.95rem;
   outline: none;
@@ -262,13 +266,14 @@ button, input, select, textarea {
 .form-group select:focus,
 .form-group textarea:focus {
   border-color: var(--color-pine);
+  background-color: #FFFFFF;
 }
 
 /* Loyalty Points Badge — Muted Gold Accent */
 .pts-badge, .points-tag {
   background: var(--color-gold-bg);
   border: 1px solid var(--color-gold-border);
-  color: var(--color-gold);
+  color: #9E7D33;
   padding: 0.2rem 0.65rem;
   border-radius: 999px;
   font-size: 0.8rem;
@@ -289,27 +294,28 @@ button, input, select, textarea {
   font-weight: 600;
 }
 
-.badge-pending          { background: rgba(245,158,11,.15); color: #F59E0B; }
-.badge-accepted         { background: rgba(59,130,246,.15); color: #60A5FA; }
-.badge-preparing        { background: rgba(168,85,247,.15); color: #C084FC; }
-.badge-ready_for_pickup { background: rgba(236,72,153,.15); color: #F472B6; }
-.badge-out_for_delivery { background: rgba(14,165,233,.15); color: #38BDF8; }
-.badge-completed        { background: rgba(34,197,94,.15);  color: #4ADE80; }
-.badge-declined         { background: rgba(239,68,68,.15);  color: #F87171; }
+.badge-pending          { background: rgba(217, 119, 6, 0.12); color: #B45309; }
+.badge-accepted         { background: rgba(37, 99, 235, 0.12);  color: #1D4ED8; }
+.badge-preparing        { background: rgba(147, 51, 234, 0.12); color: #6B21A8; }
+.badge-ready_for_pickup { background: rgba(219, 39, 119, 0.12); color: #BE185D; }
+.badge-out_for_delivery { background: rgba(2, 132, 199, 0.12);  color: #0369A1; }
+.badge-completed        { background: rgba(30, 75, 61, 0.12);   color: #1E4B3D; }
+.badge-declined         { background: rgba(161, 29, 46, 0.12);  color: #A11D2E; }
 
 .alert-error {
-  background-color: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #F87171;
+  background-color: rgba(161, 29, 46, 0.08);
+  border: 1px solid rgba(161, 29, 46, 0.25);
+  color: #A11D2E;
   padding: 0.75rem 1rem;
   border-radius: var(--radius-md);
   font-size: 0.9rem;
+  font-weight: 500;
 }
 
 .spinner {
   width: 36px;
   height: 36px;
-  border: 3px solid var(--color-border);
+  border: 3px solid var(--color-border-main);
   border-top-color: var(--color-pine);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;

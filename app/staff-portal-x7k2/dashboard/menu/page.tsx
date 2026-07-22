@@ -105,8 +105,11 @@ export default function AdminMenuPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <div><h1>Menu Items</h1><p>{items.length} items · Manage prices, cost prices, promos & featured picks</p></div>
+      <div className="admin-card-white" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+        <div>
+          <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.6rem', color: '#1E1E1C', margin: 0 }}>Menu Items Management</h1>
+          <p style={{ fontSize: '.88rem', color: '#666560', margin: 0 }}>{items.length} total items · Manage prices, cost prices, promos & featured picks</p>
+        </div>
         <button className="btn btn-primary" onClick={openNew}>+ Add Item</button>
       </div>
 
@@ -115,34 +118,34 @@ export default function AdminMenuPage() {
 
       <div className="grid-auto">
         {items.map((item) => (
-          <div key={item.id} className={`card menu-admin-card${!item.available ? ' unavailable' : ''}`}>
+          <div key={item.id} className={`admin-card-white menu-admin-card${!item.available ? ' unavailable' : ''}`}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
-                <span style={{ fontSize: '.72rem', fontWeight: 600, color: 'var(--color-accent)', textTransform: 'uppercase' }}>
+                <span style={{ fontSize: '.72rem', fontWeight: 700, color: '#1E4B3D', textTransform: 'uppercase', letterSpacing: '.05em' }}>
                   {item.category} {item.is_featured ? '⭐ Featured' : ''}
                 </span>
-                <h3 style={{ margin: '.2rem 0' }}>{item.name}</h3>
-                <p style={{ fontSize: '.85rem' }}>{item.description}</p>
+                <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.2rem', margin: '.2rem 0', color: '#1E1E1C' }}>{item.name}</h3>
+                <p style={{ fontSize: '.86rem', color: '#666560' }}>{item.description}</p>
               </div>
-              <span className={`badge ${item.available ? 'badge-completed' : 'badge-cancelled'}`}>{item.available ? 'Active' : 'Off'}</span>
+              <span className={`badge ${item.available ? 'badge-completed' : 'badge-declined'}`}>{item.available ? 'Active' : 'Off'}</span>
             </div>
             
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.25rem', paddingTop: '.75rem', borderTop: '1px solid #E6E4DF' }}>
               <div>
-                <strong>{item.price.toLocaleString()} DA</strong>
+                <strong style={{ fontFamily: 'var(--font-mono)', fontSize: '1.1rem', color: '#1E1E1C' }}>{item.price.toLocaleString()} DA</strong>
                 {item.cost_price && (
-                  <span style={{ display: 'block', fontSize: '.75rem', color: 'var(--color-muted)' }}>
+                  <span style={{ display: 'block', fontSize: '.75rem', color: '#666560' }}>
                     Cost: {item.cost_price.toLocaleString()} DA
                   </span>
                 )}
                 {item.is_promo_active && (
-                  <span style={{ display: 'block', fontSize: '.78rem', color: 'var(--color-success)', fontWeight: 600 }}>
+                  <span style={{ display: 'block', fontSize: '.78rem', color: '#1E4B3D', fontWeight: 700 }}>
                     🔥 Promo: {item.effective_price?.toLocaleString()} DA (-{item.promo_percentage}%)
                   </span>
                 )}
               </div>
               <div style={{ display: 'flex', gap: '.5rem' }}>
-                <button className="btn btn-ghost btn-sm" onClick={() => openEdit(item)}>Edit</button>
+                <button className="btn btn-secondary btn-sm" onClick={() => openEdit(item)}>Edit</button>
                 <button className="btn btn-danger btn-sm" onClick={() => handleDelete(item.id, item.name)}>Delete</button>
               </div>
             </div>
@@ -153,10 +156,12 @@ export default function AdminMenuPage() {
       {/* Form modal */}
       {showForm && (
         <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && setShowForm(false)}>
-          <div className="modal-box card">
-            <h2 style={{ marginBottom: '1.25rem' }}>{editItem ? 'Edit Item' : 'New Item'}</h2>
-            <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '.9rem' }}>
-              <div className="form-group"><label>Name</label><input value={form.name} onChange={e => setForm(f => ({...f, name: e.target.value}))} required /></div>
+          <div className="admin-card-white modal-box">
+            <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.4rem', color: '#1E1E1C', marginBottom: '1.25rem' }}>
+              {editItem ? 'Edit Menu Item' : 'New Menu Item'}
+            </h2>
+            <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div className="form-group"><label>Item Name</label><input value={form.name} onChange={e => setForm(f => ({...f, name: e.target.value}))} required /></div>
               <div className="form-group"><label>Description</label><textarea value={form.description} onChange={e => setForm(f => ({...f, description: e.target.value}))} rows={2} /></div>
               
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '.75rem' }}>
@@ -166,8 +171,8 @@ export default function AdminMenuPage() {
               </div>
 
               {/* Promo Fields */}
-              <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '.75rem', display: 'flex', flexDirection: 'column', gap: '.75rem' }}>
-                <strong style={{ fontSize: '.9rem', color: 'var(--color-accent)' }}>🔥 Promotion Settings (Scheduled Window)</strong>
+              <div style={{ borderTop: '1px solid #E6E4DF', paddingTop: '.75rem', display: 'flex', flexDirection: 'column', gap: '.75rem' }}>
+                <strong style={{ fontSize: '.9rem', color: '#A11D2E' }}>🔥 Promotion Settings (Scheduled Window)</strong>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '.75rem' }}>
                   <div className="form-group"><label>Promo Off (%)</label><input type="number" min="0" max="100" placeholder="e.g. 20" value={form.promo_percentage} onChange={e => setForm(f => ({...f, promo_percentage: e.target.value}))} /></div>
                   <div className="form-group"><label>Start Window</label><input type="datetime-local" value={form.promo_start} onChange={e => setForm(f => ({...f, promo_start: e.target.value}))} /></div>
@@ -185,11 +190,11 @@ export default function AdminMenuPage() {
               </div>
 
               <div style={{ display: 'flex', gap: '1.5rem' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '.5rem', cursor: 'pointer', fontSize: '.9rem' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '.5rem', cursor: 'pointer', fontSize: '.9rem', color: '#1E1E1C' }}>
                   <input type="checkbox" checked={form.available} onChange={e => setForm(f => ({...f, available: e.target.checked}))} />
                   Available for ordering
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '.5rem', cursor: 'pointer', fontSize: '.9rem' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '.5rem', cursor: 'pointer', fontSize: '.9rem', color: '#1E1E1C' }}>
                   <input type="checkbox" checked={form.is_featured} onChange={e => setForm(f => ({...f, is_featured: e.target.checked}))} />
                   ⭐ Featured on Home Page
                 </label>
@@ -206,9 +211,16 @@ export default function AdminMenuPage() {
       )}
 
       <style>{`
-        .menu-admin-card { transition: transform var(--transition); }
+        .admin-card-white {
+          background: #FFFFFF;
+          border: 1px solid #E6E4DF;
+          border-radius: 16px;
+          padding: 1.5rem;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+          color: #1E1E1C;
+        }
         .menu-admin-card.unavailable { opacity: .6; }
-        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 1rem; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 1rem; }
         .modal-box { max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto; }
       `}</style>
     </div>

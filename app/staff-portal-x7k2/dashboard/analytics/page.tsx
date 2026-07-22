@@ -28,7 +28,7 @@ export default function AdminAnalyticsPage() {
   useEffect(() => { fetchAnalytics(); }, []);
 
   const handleArchive = async () => {
-    if (!confirm('Are you sure you want to Clear & Archive the Current Revenue Period?\n\nThis will save a snapshot of the current period sales and reset the live period counter. Existing order history will remain untouched.')) {
+    if (!confirm('Are you sure you want to Clear & Archive the Current Revenue Period?\n\nThis will save a snapshot of current period sales and reset the live period counter. Existing order history will remain 100% untouched.')) {
       return;
     }
     setArchiving(true);
@@ -53,11 +53,12 @@ export default function AdminAnalyticsPage() {
   if (!data) return null;
 
   return (
-    <div>
-      <div className="analytics-header card" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+    <div className="analytics-light-page">
+      {/* Header bar */}
+      <div className="admin-card-white" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h1 style={{ margin: 0 }}>Sales Reports & Analytics</h1>
-          <p style={{ margin: 0, fontSize: '.85rem', color: 'var(--color-muted)' }}>
+          <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.6rem', color: '#1E1E1C', margin: 0 }}>Sales Reports & Analytics</h1>
+          <p style={{ margin: 0, fontSize: '.88rem', color: '#666560' }}>
             Live period tracking, profit calculations, and historical archives
           </p>
         </div>
@@ -71,25 +72,27 @@ export default function AdminAnalyticsPage() {
         </button>
       </div>
 
-      {/* KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-        <div className="card kpi-card">
+      {/* KPI Cards Grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem', marginBottom: '1.5rem' }}>
+        <div className="admin-card-white kpi-card">
           <span className="kpi-label">Today's Sales</span>
-          <strong className="kpi-value">{data.todays_sales.revenue.toLocaleString()} DA</strong>
+          <strong className="kpi-value" style={{ color: '#1E1E1C' }}>
+            {data.todays_sales.revenue.toLocaleString()} DA
+          </strong>
           <span className="kpi-sub">{data.todays_sales.orders_count} completed orders today</span>
         </div>
 
-        <div className="card kpi-card">
+        <div className="admin-card-white kpi-card">
           <span className="kpi-label">Live Current Period</span>
-          <strong className="kpi-value" style={{ color: 'var(--color-accent)' }}>
+          <strong className="kpi-value" style={{ color: '#A11D2E' }}>
             {data.current_period.revenue.toLocaleString()} DA
           </strong>
           <span className="kpi-sub">{data.current_period.orders_count} completed orders since last archive</span>
         </div>
 
-        <div className="card kpi-card">
+        <div className="admin-card-white kpi-card">
           <span className="kpi-label">Total Net Profit</span>
-          <strong className="kpi-value" style={{ color: 'var(--color-success)' }}>
+          <strong className="kpi-value" style={{ color: '#1E4B3D' }}>
             {data.profit_summary.net_profit.toLocaleString()} DA
           </strong>
           <span className="kpi-sub">
@@ -97,22 +100,26 @@ export default function AdminAnalyticsPage() {
           </span>
         </div>
 
-        <div className="card kpi-card">
+        <div className="admin-card-white kpi-card">
           <span className="kpi-label">Total All-Time Revenue</span>
-          <strong className="kpi-value">{data.profit_summary.total_revenue.toLocaleString()} DA</strong>
+          <strong className="kpi-value" style={{ color: '#1E1E1C' }}>
+            {data.profit_summary.total_revenue.toLocaleString()} DA
+          </strong>
           <span className="kpi-sub">Total COGS: {data.profit_summary.total_cogs.toLocaleString()} DA</span>
         </div>
       </div>
 
       {/* Profit View Breakdown */}
-      <div className="card" style={{ marginBottom: '1.5rem' }}>
-        <h2>Profit View & Margin Analysis</h2>
-        <p style={{ fontSize: '.85rem', color: 'var(--color-muted)', marginBottom: '1rem' }}>
+      <div className="admin-card-white" style={{ marginBottom: '1.5rem' }}>
+        <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.25rem', color: '#1E1E1C', marginBottom: '.3rem' }}>
+          Profit View & Margin Analysis
+        </h2>
+        <p style={{ fontSize: '.86rem', color: '#666560', marginBottom: '1.25rem' }}>
           Calculated as Total Revenue minus Cost of Goods Sold (COGS based on item cost prices at order time).
         </p>
 
         <div className="table-responsive">
-          <table className="analytics-table">
+          <table className="light-data-table">
             <thead>
               <tr>
                 <th>Item Name</th>
@@ -125,15 +132,15 @@ export default function AdminAnalyticsPage() {
             </thead>
             <tbody>
               {data.item_margins.length === 0 && (
-                <tr><td colSpan={6} style={{ textAlign: 'center' }}>No completed item sales yet.</td></tr>
+                <tr><td colSpan={6} style={{ textAlign: 'center', color: '#666560' }}>No completed item sales yet.</td></tr>
               )}
               {data.item_margins.map((item) => (
                 <tr key={item.name}>
-                  <td><strong>{item.name}</strong></td>
+                  <td><strong style={{ color: '#1E1E1C' }}>{item.name}</strong></td>
                   <td>{item.units_sold}</td>
                   <td>{item.item_revenue.toLocaleString()} DA</td>
                   <td>{item.item_cogs.toLocaleString()} DA</td>
-                  <td style={{ color: item.net_profit >= 0 ? 'var(--color-success)' : 'var(--color-danger)', fontWeight: 600 }}>
+                  <td style={{ color: item.net_profit >= 0 ? '#1E4B3D' : '#A11D2E', fontWeight: 700 }}>
                     {item.net_profit.toLocaleString()} DA
                   </td>
                   <td>
@@ -148,27 +155,29 @@ export default function AdminAnalyticsPage() {
         </div>
       </div>
 
-      {/* Monthly & Yearly Revenue Views (Direct from timestamps) */}
+      {/* Monthly & Yearly Revenue Views */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '1.5rem' }}>
-        <div className="card">
-          <h2>Monthly Revenue View</h2>
-          <p style={{ fontSize: '.85rem', color: 'var(--color-muted)', marginBottom: '1rem' }}>
+        <div className="admin-card-white">
+          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.2rem', color: '#1E1E1C', marginBottom: '.2rem' }}>
+            Monthly Revenue View
+          </h2>
+          <p style={{ fontSize: '.82rem', color: '#666560', marginBottom: '1rem' }}>
             Direct aggregation from completed order timestamps (independent of archiving)
           </p>
           <div className="table-responsive">
-            <table className="analytics-table">
+            <table className="light-data-table">
               <thead>
                 <tr><th>Month</th><th>Orders</th><th>Revenue</th></tr>
               </thead>
               <tbody>
                 {data.monthly_revenue.length === 0 && (
-                  <tr><td colSpan={3} style={{ textAlign: 'center' }}>No data.</td></tr>
+                  <tr><td colSpan={3} style={{ textAlign: 'center', color: '#666560' }}>No data.</td></tr>
                 )}
                 {data.monthly_revenue.map((row) => (
                   <tr key={row.period}>
-                    <td><strong>{row.period}</strong></td>
+                    <td><strong style={{ color: '#1E1E1C' }}>{row.period}</strong></td>
                     <td>{row.orders_count}</td>
-                    <td><strong>{row.revenue.toLocaleString()} DA</strong></td>
+                    <td><strong style={{ color: '#1E4B3D' }}>{row.revenue.toLocaleString()} DA</strong></td>
                   </tr>
                 ))}
               </tbody>
@@ -176,25 +185,27 @@ export default function AdminAnalyticsPage() {
           </div>
         </div>
 
-        <div className="card">
-          <h2>Yearly Revenue View</h2>
-          <p style={{ fontSize: '.85rem', color: 'var(--color-muted)', marginBottom: '1rem' }}>
+        <div className="admin-card-white">
+          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.2rem', color: '#1E1E1C', marginBottom: '.2rem' }}>
+            Yearly Revenue View
+          </h2>
+          <p style={{ fontSize: '.82rem', color: '#666560', marginBottom: '1rem' }}>
             Direct aggregation from completed order timestamps (independent of archiving)
           </p>
           <div className="table-responsive">
-            <table className="analytics-table">
+            <table className="light-data-table">
               <thead>
                 <tr><th>Year</th><th>Orders</th><th>Revenue</th></tr>
               </thead>
               <tbody>
                 {data.yearly_revenue.length === 0 && (
-                  <tr><td colSpan={3} style={{ textAlign: 'center' }}>No data.</td></tr>
+                  <tr><td colSpan={3} style={{ textAlign: 'center', color: '#666560' }}>No data.</td></tr>
                 )}
                 {data.yearly_revenue.map((row) => (
                   <tr key={row.period}>
-                    <td><strong>{row.period}</strong></td>
+                    <td><strong style={{ color: '#1E1E1C' }}>{row.period}</strong></td>
                     <td>{row.orders_count}</td>
-                    <td><strong>{row.revenue.toLocaleString()} DA</strong></td>
+                    <td><strong style={{ color: '#1E4B3D' }}>{row.revenue.toLocaleString()} DA</strong></td>
                   </tr>
                 ))}
               </tbody>
@@ -204,14 +215,16 @@ export default function AdminAnalyticsPage() {
       </div>
 
       {/* Archived History View */}
-      <div className="card">
-        <h2>Archived History Snapshots</h2>
-        <p style={{ fontSize: '.85rem', color: 'var(--color-muted)', marginBottom: '1rem' }}>
+      <div className="admin-card-white">
+        <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.25rem', color: '#1E1E1C', marginBottom: '.3rem' }}>
+          Archived History Snapshots
+        </h2>
+        <p style={{ fontSize: '.86rem', color: '#666560', marginBottom: '1rem' }}>
           Past revenue periods archived via &quot;Clear & Archive Revenue Period&quot;
         </p>
 
         <div className="table-responsive">
-          <table className="analytics-table">
+          <table className="light-data-table">
             <thead>
               <tr>
                 <th>Archive Date</th>
@@ -222,7 +235,7 @@ export default function AdminAnalyticsPage() {
             </thead>
             <tbody>
               {data.archives.length === 0 && (
-                <tr><td colSpan={4} style={{ textAlign: 'center' }}>No archived periods yet. Click &quot;Clear & Archive Revenue Period&quot; to save a period snapshot.</td></tr>
+                <tr><td colSpan={4} style={{ textAlign: 'center', color: '#666560' }}>No archived periods yet. Click &quot;Clear & Archive Revenue Period&quot; to save a period snapshot.</td></tr>
               )}
               {data.archives.map((arc) => (
                 <tr key={arc.id}>
@@ -231,7 +244,7 @@ export default function AdminAnalyticsPage() {
                     {new Date(arc.start_date).toLocaleDateString()} → {new Date(arc.end_date).toLocaleDateString()}
                   </td>
                   <td>{arc.total_orders}</td>
-                  <td><strong style={{ color: 'var(--color-accent)' }}>{arc.total_revenue.toLocaleString()} DA</strong></td>
+                  <td><strong style={{ color: '#A11D2E', fontFamily: 'var(--font-mono)' }}>{arc.total_revenue.toLocaleString()} DA</strong></td>
                 </tr>
               ))}
             </tbody>
@@ -240,15 +253,45 @@ export default function AdminAnalyticsPage() {
       </div>
 
       <style>{`
-        .kpi-card { display: flex; flex-direction: column; gap: .25rem; }
-        .kpi-label { font-size: .8rem; color: var(--color-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
-        .kpi-value { font-size: 1.5rem; font-weight: 800; }
-        .kpi-sub { font-size: .78rem; color: var(--color-muted); }
+        .admin-card-white {
+          background: #FFFFFF;
+          border: 1px solid #E6E4DF;
+          border-radius: 16px;
+          padding: 1.5rem;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+          color: #1E1E1C;
+        }
+
+        .kpi-card { display: flex; flex-direction: column; gap: .3rem; }
+        .kpi-label { font-size: .78rem; color: #666560; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+        .kpi-value { font-family: var(--font-mono); font-size: 1.6rem; font-weight: 800; }
+        .kpi-sub { font-size: .8rem; color: #666560; }
         
-        .analytics-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
-        .analytics-table th, .analytics-table td { padding: .7rem .85rem; border-bottom: 1px solid var(--color-border); text-align: left; }
-        .analytics-table th { background: var(--color-surface-2); font-weight: 600; color: var(--color-muted); }
-        .analytics-table tbody tr:hover { background: rgba(255,255,255,.02); }
+        .light-data-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: .9rem;
+          color: #1E1E1C;
+        }
+        .light-data-table th {
+          background: #F5F3ED;
+          font-weight: 700;
+          color: #666560;
+          font-size: .82rem;
+          text-transform: uppercase;
+          letter-spacing: .04em;
+          padding: .75rem .9rem;
+          border-bottom: 2px solid #E6E4DF;
+          text-align: left;
+        }
+        .light-data-table td {
+          padding: .75rem .9rem;
+          border-bottom: 1px solid #E6E4DF;
+          text-align: left;
+        }
+        .light-data-table tbody tr:hover {
+          background: #FBF9F5;
+        }
       `}</style>
     </div>
   );

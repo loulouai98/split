@@ -107,12 +107,12 @@ export default function AdminOrdersPage() {
   };
 
   return (
-    <div>
+    <div className="admin-light-page">
       {/* Top Admin Header & Store Status Control */}
-      <div className="admin-header-bar card" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="admin-light-card" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h1 style={{ fontSize: '1.4rem', margin: 0 }}>Incoming Orders</h1>
-          <p style={{ fontSize: '.85rem', color: 'var(--color-muted)', margin: 0 }}>
+          <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.5rem', margin: 0, color: '#1A1A18' }}>Incoming Orders Feed</h1>
+          <p style={{ fontSize: '.85rem', color: '#6E6E68', margin: 0 }}>
             {orders.length} total orders · Live feed (auto-updates every 10s)
           </p>
         </div>
@@ -120,7 +120,7 @@ export default function AdminOrdersPage() {
         {/* Level 1 Availability: Store Open / Closed Toggle Switch */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}>
-            <span style={{ fontSize: '.88rem', fontWeight: 600, color: storeOpen ? 'var(--color-success)' : 'var(--color-danger)' }}>
+            <span style={{ fontSize: '.88rem', fontWeight: 600, color: storeOpen ? '#1E4B3D' : '#A11D2E' }}>
               {storeOpen ? '🟢 Store OPEN' : '🔴 Store CLOSED'}
             </span>
             <button
@@ -139,44 +139,46 @@ export default function AdminOrdersPage() {
       {loading && <div className="spinner" />}
 
       {!loading && orders.length === 0 && (
-        <div className="card" style={{ textAlign: 'center', padding: '3rem' }}>
-          <p>No orders yet.</p>
+        <div className="admin-light-card" style={{ textAlign: 'center', padding: '3rem' }}>
+          <p style={{ color: '#6E6E68' }}>No incoming orders yet.</p>
         </div>
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         {orders.map((order) => (
-          <div key={order.id} className="card admin-order-card">
+          <div key={order.id} className="admin-light-card admin-order-card">
             <div className="aoc-header">
               <div>
                 <span className={`badge badge-${order.status}`}>{STATUS_LABELS[order.status]}</span>
-                <p style={{ marginTop: '.35rem', fontSize: '.82rem', color: 'var(--color-muted)' }}>
+                <p style={{ marginTop: '.35rem', fontSize: '.82rem', color: '#6E6E68' }}>
                   {new Date(order.created_at).toLocaleString()}
                 </p>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <strong>{order.total.toLocaleString()} DA</strong>
+                <strong style={{ fontFamily: 'var(--font-mono)', fontSize: '1.1rem', color: '#1A1A18' }}>
+                  {order.total.toLocaleString()} DA
+                </strong>
                 {order.points_spent > 0 && (
-                  <span style={{ display: 'block', fontSize: '.78rem', color: 'var(--color-accent)' }}>
+                  <span style={{ display: 'block', fontSize: '.78rem', color: '#A11D2E', fontWeight: 600 }}>
                     + {order.points_spent.toLocaleString()} pts redeemed
                   </span>
                 )}
                 {order.points_earned > 0 && (
-                  <span style={{ display: 'block', fontSize: '.75rem', color: 'var(--color-success)' }}>
+                  <span style={{ display: 'block', fontSize: '.75rem', color: '#1E4B3D', fontWeight: 600 }}>
                     +{order.points_earned.toLocaleString()} pts earn {order.points_awarded ? '(Awarded)' : ''}
                   </span>
                 )}
-                <p style={{ fontSize: '.82rem', color: 'var(--color-muted)', marginTop: '.2rem' }}>
+                <p style={{ fontSize: '.82rem', color: '#6E6E68', marginTop: '.2rem' }}>
                   {order.delivery_method === 'delivery' ? '🚗 Delivery' : '🏪 Pickup'}
                 </p>
               </div>
             </div>
 
             {order.user && (
-              <p style={{ fontSize: '.85rem', color: 'var(--color-muted)', marginBottom: '.75rem' }}>
-                👤 {order.user.name} — {order.user.email || order.user.phone}
+              <p style={{ fontSize: '.85rem', color: '#6E6E68', marginBottom: '.75rem' }}>
+                👤 <strong>{order.user.name}</strong> — {order.user.email || order.user.phone}
                 {order.user.points_balance !== undefined && (
-                  <span style={{ marginLeft: '.5rem', color: 'var(--color-accent)', fontWeight: 600 }}>
+                  <span style={{ marginLeft: '.5rem', color: '#D4AF37', fontWeight: 700 }}>
                     (Bal: {order.user.points_balance} pts)
                   </span>
                 )}
@@ -191,26 +193,26 @@ export default function AdminOrdersPage() {
                   : (item.toppings || []);
 
                 return (
-                  <div key={item.id} className="aoc-item-block" style={{ borderBottom: '1px dashed var(--color-border)', paddingBottom: '.4rem', marginBottom: '.4rem' }}>
+                  <div key={item.id} className="aoc-item-block" style={{ borderBottom: '1px dashed #E5E2DA', paddingBottom: '.4rem', marginBottom: '.4rem' }}>
                     <div className="aoc-item-row">
                       <span className="aoc-item-chip">
                         {item.name} ×{item.quantity}
                         {item.redeem_with_points && (
-                          <span style={{ marginLeft: '.3rem', color: 'var(--color-accent)' }}>[⭐ {item.points_spent} pts]</span>
+                          <span style={{ marginLeft: '.3rem', color: '#A11D2E' }}>[⭐ {item.points_spent} pts]</span>
                         )}
                       </span>
-                      <span style={{ fontSize: '.85rem', fontWeight: 600 }}>
+                      <span style={{ fontSize: '.85rem', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
                         {(item.price_at_order * item.quantity).toLocaleString()} DA
                       </span>
                     </div>
 
                     {item.base_sauce && (
-                      <p style={{ fontSize: '.78rem', color: 'var(--color-muted)', margin: '0 0 .15rem' }}>
+                      <p style={{ fontSize: '.78rem', color: '#6E6E68', margin: '0 0 .15rem' }}>
                         Sauce: <strong>{item.base_sauce}</strong>
                       </p>
                     )}
                     {toppingsArray.length > 0 && (
-                      <p style={{ fontSize: '.78rem', color: 'var(--color-muted)', margin: '0 0 .15rem' }}>
+                      <p style={{ fontSize: '.78rem', color: '#6E6E68', margin: '0 0 .15rem' }}>
                         Toppings: {toppingsArray.map(t => `${t.name} (+${t.grams}g, +${t.price}DA)`).join(', ')}
                       </p>
                     )}
@@ -226,35 +228,35 @@ export default function AdminOrdersPage() {
 
             {/* Delivery address / instructions */}
             {order.delivery_address && (
-              <p style={{ fontSize: '.82rem', color: 'var(--color-muted)', marginBottom: '.3rem' }}>
+              <p style={{ fontSize: '.82rem', color: '#6E6E68', marginBottom: '.3rem' }}>
                 📍 Address: {order.delivery_address}
               </p>
             )}
             {order.delivery_instructions && (
-              <p style={{ fontSize: '.82rem', color: 'var(--color-muted)', marginBottom: '.3rem' }}>
+              <p style={{ fontSize: '.82rem', color: '#6E6E68', marginBottom: '.3rem' }}>
                 📝 Delivery Note: {order.delivery_instructions}
               </p>
             )}
             {order.decline_reason && (
-              <p style={{ fontSize: '.82rem', color: 'var(--color-danger)', marginBottom: '.3rem' }}>
+              <p style={{ fontSize: '.82rem', color: '#A11D2E', marginBottom: '.3rem' }}>
                 ❌ Decline Reason: {order.decline_reason}
               </p>
             )}
 
             {/* Status update control */}
             <div className="aoc-footer">
-              <label style={{ fontSize: '.82rem', color: 'var(--color-muted)' }}>Change status:</label>
+              <label style={{ fontSize: '.82rem', color: '#6E6E68' }}>Change status:</label>
               <select
                 value={order.status}
                 disabled={updating === order.id}
                 onChange={(e) => handleStatusChange(order.id, e.target.value)}
-                className="status-select"
+                className="status-select-light"
               >
                 {STATUS_OPTIONS.map((s) => (
                   <option key={s} value={s}>{STATUS_LABELS[s]}</option>
                 ))}
               </select>
-              {updating === order.id && <span style={{ fontSize: '.8rem', color: 'var(--color-muted)' }}>Updating…</span>}
+              {updating === order.id && <span style={{ fontSize: '.8rem', color: '#6E6E68' }}>Updating…</span>}
             </div>
           </div>
         ))}
@@ -263,9 +265,9 @@ export default function AdminOrdersPage() {
       {/* Decline Reason Modal */}
       {declineTargetId && (
         <div className="modal-overlay" onClick={() => setDeclineTargetId(null)}>
-          <div className="modal-box card" onClick={(e) => e.stopPropagation()}>
+          <div className="admin-light-card modal-box" onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginBottom: '.75rem' }}>Decline Order</h3>
-            <p style={{ fontSize: '.88rem', color: 'var(--color-muted)', marginBottom: '1rem' }}>
+            <p style={{ fontSize: '.88rem', color: '#6E6E68', marginBottom: '1rem' }}>
               Please provide an optional reason for declining this order. Any points spent on this order will be automatically refunded to the customer.
             </p>
             <form onSubmit={confirmDecline} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -290,23 +292,32 @@ export default function AdminOrdersPage() {
       )}
 
       <style>{`
+        .admin-light-card {
+          background: #FFFFFF;
+          border: 1px solid #E5E2DA;
+          border-radius: var(--radius-lg);
+          padding: 1.5rem;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+          color: #1A1A18;
+        }
         .aoc-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: .75rem; }
         .aoc-items-list { display: flex; flex-direction: column; gap: .35rem; }
         .aoc-item-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .2rem; }
-        .aoc-item-chip { background: var(--color-surface-2); border: 1px solid var(--color-border); padding: .2rem .6rem; border-radius: 999px; font-size: .78rem; font-weight: 600; }
-        .aoc-item-instruction { font-size: .78rem; color: var(--color-accent); font-style: italic; display: block; }
+        .aoc-item-chip { background: #F3F1EC; border: 1px solid #E5E2DA; padding: .2rem .6rem; border-radius: 999px; font-size: .78rem; font-weight: 600; color: #1A1A18; }
+        .aoc-item-instruction { font-size: .78rem; color: #A11D2E; font-style: italic; display: block; }
         .aoc-footer { display: flex; align-items: center; gap: .75rem; margin-top: .5rem; }
-        .status-select {
-          background: var(--color-surface-2);
-          border: 1px solid var(--color-border);
-          color: var(--color-text);
+        .status-select-light {
+          background: #FAF9F6;
+          border: 1px solid #E5E2DA;
+          color: #1A1A18;
           border-radius: var(--radius-sm);
           padding: .35rem .6rem;
           font-size: .85rem;
           outline: none;
+          font-weight: 600;
         }
-        .status-select:focus { border-color: var(--color-accent); }
-        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 1rem; }
+        .status-select-light:focus { border-color: #1E4B3D; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 1rem; }
         .modal-box { max-width: 440px; width: 100%; }
       `}</style>
     </div>

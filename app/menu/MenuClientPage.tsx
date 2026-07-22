@@ -44,6 +44,7 @@ export default function MenuClientPage() {
     quantity: number;
     base_sauce?: string;
     toppings?: any[];
+    special_instructions?: string;
   }) => {
     addItem(customizedItem);
     setCustomizingItem(null);
@@ -52,13 +53,13 @@ export default function MenuClientPage() {
   };
 
   return (
-    <div className="page" style={{ paddingTop: storeOpen ? '2rem' : '0' }}>
+    <div className="menu-light-page">
       {!storeOpen && <StoreClosedBanner />}
 
       <div className="container" style={{ marginTop: storeOpen ? '0' : '2rem' }}>
         <div className="page-header">
           <h1 className="page-title">Our Menu</h1>
-          <p>Fresh ingredients, handcrafted daily.</p>
+          <p style={{ color: '#666560' }}>Handcrafted artisanal pizzas, sides & drinks.</p>
         </div>
 
         {/* Category tabs */}
@@ -77,44 +78,57 @@ export default function MenuClientPage() {
         {loading && <div className="spinner" />}
 
         {!loading && filtered.length === 0 && (
-          <p style={{ textAlign: 'center', padding: '3rem' }}>No items in this category.</p>
+          <p style={{ textAlign: 'center', padding: '3rem', color: '#666560' }}>No items in this category.</p>
         )}
 
         {!loading && (
           <div className="grid-auto" style={{ marginTop: '1.5rem' }}>
-            {filtered.map((item) => (
-              <div key={item.id} className={`card menu-card ${!item.available ? 'unavailable' : ''}`}>
-                <div className="menu-img">
-                  {item.image_url
-                    ? <img src={item.image_url} alt={item.name} />
-                    : <span>🍕</span>
-                  }
-                  {!item.available && <span className="unavail-overlay">Unavailable</span>}
-                </div>
-                <div className="menu-body">
-                  <span className="menu-cat">{item.category}</span>
-                  <h3>{item.name}</h3>
-                  <p>{item.description}</p>
-                  <div className="menu-footer">
-                    <div>
-                      <span className="menu-price">{item.price.toLocaleString()} DA</span>
-                      {item.points_price && item.points_price !== item.price && (
-                        <span style={{ display: 'block', fontSize: '.75rem', color: 'var(--color-accent)' }}>
-                          or {item.points_price.toLocaleString()} pts
-                        </span>
-                      )}
+            {filtered.map((item) => {
+              const effPrice = item.effective_price || item.price;
+              const hasPromo = item.is_promo_active;
+
+              return (
+                <div key={item.id} className={`card menu-item-card ${!item.available ? 'unavailable' : ''}`}>
+                  <div className="menu-card-img">
+                    {item.image_url ? (
+                      <img src={item.image_url} alt={item.name} />
+                    ) : (
+                      <span className="card-emoji">🍕</span>
+                    )}
+                    {hasPromo && <span className="card-promo-tag">-{item.promo_percentage}%</span>}
+                    {!item.available && <span className="unavail-overlay">Sold Out</span>}
+                  </div>
+                  <div className="menu-card-body">
+                    <span className="menu-cat-badge">{item.category}</span>
+                    <h3>{item.name}</h3>
+                    <p>{item.description}</p>
+                    <div className="menu-card-footer">
+                      <div>
+                        {hasPromo ? (
+                          <div>
+                            <span style={{ textDecoration: 'line-through', color: '#666560', fontSize: '.8rem', display: 'block' }}>
+                              {item.price.toLocaleString()} DA
+                            </span>
+                            <strong className="price-mono" style={{ color: '#A11D2E' }}>
+                              {effPrice.toLocaleString()} DA
+                            </strong>
+                          </div>
+                        ) : (
+                          <strong className="price-mono">{item.price.toLocaleString()} DA</strong>
+                        )}
+                      </div>
+                      <button
+                        className="btn btn-primary btn-sm"
+                        disabled={!item.available || !storeOpen}
+                        onClick={() => setCustomizingItem(item)}
+                      >
+                        {!storeOpen ? 'Closed' : !item.available ? 'Sold Out' : '+ Add'}
+                      </button>
                     </div>
-                    <button
-                      className="btn btn-primary btn-sm"
-                      disabled={!item.available || !storeOpen}
-                      onClick={() => setCustomizingItem(item)}
-                    >
-                      {!storeOpen ? 'Closed' : !item.available ? 'Sold Out' : '+ Add'}
-                    </button>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -131,51 +145,50 @@ export default function MenuClientPage() {
       )}
 
       {/* Toast */}
-      {toastMsg && (
-        <div className="toast">{toastMsg}</div>
-      )}
+      {toastMsg && <div className="toast">{toastMsg}</div>}
 
       <style>{`
+        .menu-light-page { background-color: #FBF9F5; min-height: 100vh; padding-bottom: 4rem; }
         .cat-tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .5rem; }
         .cat-tab {
           padding: .45rem 1.1rem;
           border-radius: 999px;
-          border: 1px solid var(--color-border);
-          background: transparent;
-          color: var(--color-muted);
+          border: 1px solid #E6E4DF;
+          background: #FFFFFF;
+          color: #666560;
           font-size: .88rem;
-          font-weight: 500;
+          font-weight: 600;
+          cursor: pointer;
           transition: all var(--transition);
         }
-        .cat-tab:hover { color: var(--color-text); border-color: var(--color-text); }
-        .cat-tab.active { background: var(--color-accent); color: #fff; border-color: var(--color-accent); }
-        .menu-card { padding: 0; overflow: hidden; transition: transform var(--transition); position: relative; }
-        .menu-card.unavailable { opacity: .6; }
-        .menu-card:hover:not(.unavailable) { transform: translateY(-3px); }
-        .menu-img { height: 150px; background: var(--color-surface-2); display: flex; align-items: center; justify-content: center; font-size: 3.5rem; overflow: hidden; position: relative; }
-        .menu-img img { width: 100%; height: 100%; object-fit: cover; }
-        .unavail-overlay { position: absolute; background: rgba(0,0,0,.75); color: var(--color-danger); padding: .3rem .8rem; border-radius: var(--radius-sm); font-size: .8rem; font-weight: 700; }
-        .menu-body { padding: 1.1rem; }
-        .menu-cat { font-size: .72rem; font-weight: 600; color: var(--color-accent); text-transform: uppercase; letter-spacing: .06em; }
-        .menu-body h3 { margin: .25rem 0 .35rem; }
-        .menu-body p { font-size: .86rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        .menu-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 1rem; }
-        .menu-price { font-size: 1rem; font-weight: 700; }
-        .toast {
-          position: fixed;
-          bottom: 2rem;
-          left: 50%;
-          transform: translateX(-50%);
-          background: var(--color-success);
-          color: #fff;
-          padding: .65rem 1.4rem;
-          border-radius: 999px;
-          font-weight: 600;
-          font-size: .9rem;
-          animation: fadeIn .3s ease;
-          z-index: 999;
+        .cat-tab:hover { color: #1E1E1C; border-color: #1E1E1C; }
+        .cat-tab.active { background: #1E4B3D; color: #FFFFFF; border-color: #1E4B3D; }
+        
+        .menu-item-card {
+          padding: 0;
+          overflow: hidden;
+          background: #FFFFFF;
+          border: 1px solid #E6E4DF;
+          border-radius: 16px;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+          transition: transform var(--transition), box-shadow var(--transition);
+          position: relative;
+          display: flex;
+          flex-direction: column;
         }
-        @keyframes fadeIn { from { opacity:0; transform: translateX(-50%) translateY(8px); } to { opacity:1; transform: translateX(-50%) translateY(0); } }
+        .menu-item-card.unavailable { opacity: .6; }
+        .menu-item-card:hover:not(.unavailable) { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.06); }
+        .menu-card-img { height: 160px; background: #F5F3ED; display: flex; align-items: center; justify-content: center; font-size: 3.8rem; overflow: hidden; position: relative; }
+        .menu-card-img img { width: 100%; height: 100%; object-fit: cover; }
+        .card-promo-tag { position: absolute; top: .5rem; right: .5rem; background: #A11D2E; color: #fff; font-size: .75rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; }
+        .unavail-overlay { position: absolute; background: rgba(0,0,0,.75); color: #fff; padding: .3rem .8rem; border-radius: var(--radius-sm); font-size: .8rem; font-weight: 700; }
+        .menu-card-body { padding: 1.25rem; display: flex; flex-direction: column; flex: 1; }
+        .menu-cat-badge { font-size: .72rem; font-weight: 700; color: #1E4B3D; text-transform: uppercase; letter-spacing: .06em; }
+        .menu-card-body h3 { font-family: var(--font-serif); font-size: 1.15rem; color: #1E1E1C; margin: .25rem 0 .35rem; }
+        .menu-card-body p { font-size: .86rem; color: #666560; margin-bottom: 1.25rem; flex: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .menu-card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+        
+        .toast { position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%); background: #1E4B3D; color: #fff; padding: .65rem 1.4rem; border-radius: 999px; font-weight: 600; font-size: .9rem; z-index: 999; box-shadow: 0 4px 14px rgba(0,0,0,0.15); }
       `}</style>
     </div>
   );
