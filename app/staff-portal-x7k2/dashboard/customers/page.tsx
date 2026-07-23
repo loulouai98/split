@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import ConfirmModal from '@/app/components/ConfirmModal';
 
 interface CustomerUser {
   id: string;
@@ -20,7 +21,16 @@ export default function AdminCustomersPage() {
   // Modify points modal state
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerUser | null>(null);
   const [pointsInput, setPointsInput] = useState('');
-  const [updating, setUpdating] = useState(false);
+  const [updatingPoints, setUpdatingPoints] = useState(false);
+
+  // Reset password modal state
+  const [passwordCustomer, setPasswordCustomer] = useState<CustomerUser | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [updatingPassword, setUpdatingPassword] = useState(false);
+
+  // Delete modal state
+  const [deleteTarget, setDeleteTarget] = useState<CustomerUser | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const fetchCustomers = async () => {
     try {
@@ -44,16 +54,24 @@ export default function AdminCustomersPage() {
     return () => clearInterval(t);
   }, []);
 
-  const openModifyModal = (c: CustomerUser) => {
+  const flash = (msg: string) => { setSuccessMsg(msg); setTimeout(() => setSuccessMsg(''), 4000); };
+
+  const openPointsModal = (c: CustomerUser) => {
     setSelectedCustomer(c);
     setPointsInput(String(c.points_balance));
+    setError('');
+  };
+
+  const openPasswordModal = (c: CustomerUser) => {
+    setPasswordCustomer(c);
+    setNewPassword('');
     setError('');
   };
 
   const handleUpdatePoints = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCustomer) return;
-    setUpdating(true);
+    setUpdatingPoints(true);
     setError('');
     try {
       const res = await fetch(`/api/admin/customers/${selectedCustomer.id}/points`, {
@@ -63,8 +81,7 @@ export default function AdminCustomersPage() {
         credentials: 'include',
       });
       if (res.ok) {
-        setSuccessMsg(`Updated points balance for ${selectedCustomer.name} to ${pointsInput} pts!`);
-        setTimeout(() => setSuccessMsg(''), 4000);
+        flash(`Updated points balance for ${selectedCustomer.name} to ${pointsInput} pts!`);
         setSelectedCustomer(null);
         await fetchCustomers();
       } else {
@@ -72,15 +89,73 @@ export default function AdminCustomersPage() {
         setError(d.message || 'Failed to update points.');
       }
     } finally {
-      setUpdating(false);
+      setUpdatingPoints(false);
+    }
+  };
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passwordCustomer || !newPassword) return;
+    setUpdatingPassword(true);
+    setError('');
+    try {
+      const res = await fetch(`/api/admin/customers/${passwordCustomer.id}/password`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ password: newPassword }),
+        credentials: 'include',
+      });
+      if (res.ok) {
+        flash(`Password for customer "${passwordCustomer.name}" updated successfully!`);
+        setPasswordCustomer(null);
+        setNewPassword('');
+      } else {
+        const d = await res.json();
+        setError(d.message || 'Failed to update password.');
+      }
+    } finally {
+      setUpdatingPassword(false);
+    }
+  };
+
+  const executeDeleteCustomer = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setError('');
+    try {
+      const res = await fetch(`/api/admin/customers/${deleteTarget.id}`, {
+        method: 'DELETE',
+        headers: { Accept: 'application/json' },
+        credentials: 'include',
+      });
+      if (res.ok) {
+        flash(`Deleted customer account "${deleteTarget.name}" successfully!`);
+        setDeleteTarget(null);
+        await fetchCustomers();
+      } else {
+        const d = await res.json();
+        setError(d.message || 'Failed to delete customer.');
+      }
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
     <div className="customers-demo-page">
-      <h1 className="customers-page-title">Loyalty Members</h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+        <div>
+          <h1 className="customers-page-title">Loyalty Members & Customer Accounts</h1>
+          <p style={{ fontSize: '0.88rem', color: '#6E6E68', margin: '2px 0 0' }}>
+            Manage customer points, modify account passwords, or remove accounts.
+          </p>
+        </div>
+        <span style={{ background: '#1A1A18', color: '#FFFFFF', fontWeight: 700, padding: '6px 14px', borderRadius: '999px', fontSize: '0.82rem' }}>
+          {customers.length} Members Total
+        </span>
+      </div>
 
-      {successMsg && <div className="badge badge-completed" style={{ display: 'block', padding: '10px 14px', marginBottom: '1rem', fontSize: '.88rem' }}>✓ {successMsg}</div>}
+      {successMsg && <div style={{ background: '#E8F5E9', color: '#2E7D32', padding: '0.75rem 1rem', borderRadius: '8px', marginBottom: '1rem', fontWeight: 600 }}>✓ {successMsg}</div>}
       {error && <div className="alert-error" style={{ marginBottom: '1.5rem' }}>{error}</div>}
       {loading && <div className="spinner" />}
 
@@ -95,20 +170,24 @@ export default function AdminCustomersPage() {
                   <th>PHONE</th>
                   <th>LOYALTY BALANCE</th>
                   <th>JOIN DATE</th>
-                  <th>ACTIONS</th>
+                  <th style={{ textAlign: 'right' }}>ACTIONS</th>
                 </tr>
               </thead>
               <tbody>
                 {customers.length === 0 && (
                   <tr>
-                    <td colSpan={6} style={{ textAlign: 'center', padding: '2rem', color: '#6E6E68' }}>
-                      No registered loyalty members found.
+                    <td colSpan={6} style={{ textAlign: 'center', padding: '2.5rem', color: '#6E6E68' }}>
+                      No registered customer accounts found.
                     </td>
                   </tr>
                 )}
                 {customers.map((c) => (
                   <tr key={c.id}>
-                    <td><strong className="cust-name-text">{c.name}</strong></td>
+                    <td>
+                      <div>
+                        <strong className="cust-name-text">{c.name}</strong>
+                      </div>
+                    </td>
                     <td>{c.email || 'N/A'}</td>
                     <td>{c.phone || 'N/A'}</td>
                     <td>
@@ -117,10 +196,30 @@ export default function AdminCustomersPage() {
                       </span>
                     </td>
                     <td>{c.created_at ? new Date(c.created_at).toLocaleDateString() : 'N/A'}</td>
-                    <td>
-                      <button className="btn-modify-pts-black" onClick={() => openModifyModal(c)}>
-                        Modify Points
-                      </button>
+                    <td style={{ textAlign: 'right' }}>
+                      <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'flex-end' }}>
+                        <button
+                          type="button"
+                          className="btn-action-pill btn-points"
+                          onClick={() => openPointsModal(c)}
+                        >
+                          Modify Points
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-action-pill btn-password"
+                          onClick={() => openPasswordModal(c)}
+                        >
+                          🔑 Password
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-action-pill btn-delete"
+                          onClick={() => setDeleteTarget(c)}
+                        >
+                          🗑️ Delete
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -130,12 +229,24 @@ export default function AdminCustomersPage() {
         </div>
       )}
 
+      {/* Modern Confirm Delete Customer Modal */}
+      <ConfirmModal
+        isOpen={!!deleteTarget}
+        title={`Delete Customer "${deleteTarget?.name}"?`}
+        message={`Are you sure you want to permanently delete the customer account for ${deleteTarget?.name} (${deleteTarget?.email || deleteTarget?.phone})? All points and login access will be removed.`}
+        confirmText={deleting ? 'Deleting...' : 'Confirm Delete Account'}
+        cancelText="Cancel"
+        variant="danger"
+        onConfirm={executeDeleteCustomer}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
       {/* Modify Points Modal */}
       {selectedCustomer && (
         <div className="modal-overlay" onClick={() => setSelectedCustomer(null)}>
-          <div className="demo-white-card modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 440 }}>
+          <div className="demo-white-card modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 440, padding: '1.75rem' }}>
             <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.3rem', color: '#1A1A18', marginBottom: '.4rem' }}>
-              Adjust Points Balance
+              Adjust Loyalty Points
             </h3>
             <p style={{ fontSize: '.85rem', color: '#6E6E68', marginBottom: '1.25rem' }}>
               Customer: <strong>{selectedCustomer.name}</strong> ({selectedCustomer.email || selectedCustomer.phone})
@@ -143,7 +254,9 @@ export default function AdminCustomersPage() {
 
             <form onSubmit={handleUpdatePoints} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div className="form-group">
-                <label>New Points Balance</label>
+                <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1A1A18', display: 'block', marginBottom: '4px' }}>
+                  New Points Balance
+                </label>
                 <input
                   type="number"
                   min="0"
@@ -151,6 +264,7 @@ export default function AdminCustomersPage() {
                   onChange={(e) => setPointsInput(e.target.value)}
                   required
                   autoFocus
+                  style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid #E5E2DA', fontSize: '0.95rem' }}
                 />
               </div>
 
@@ -158,8 +272,49 @@ export default function AdminCustomersPage() {
                 <button type="button" className="btn btn-ghost" onClick={() => setSelectedCustomer(null)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-primary" disabled={updating}>
-                  {updating ? 'Updating…' : 'Save Balance'}
+                <button type="submit" className="btn btn-primary" disabled={updatingPoints}>
+                  {updatingPoints ? 'Updating…' : 'Save Balance'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modify Password Modal */}
+      {passwordCustomer && (
+        <div className="modal-overlay" onClick={() => setPasswordCustomer(null)}>
+          <div className="demo-white-card modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 440, padding: '1.75rem' }}>
+            <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.3rem', color: '#1A1A18', marginBottom: '.4rem' }}>
+              🔑 Reset Customer Password
+            </h3>
+            <p style={{ fontSize: '.85rem', color: '#6E6E68', marginBottom: '1.25rem' }}>
+              Set a new login password for <strong>{passwordCustomer.name}</strong> ({passwordCustomer.email || passwordCustomer.phone}).
+            </p>
+
+            <form onSubmit={handleUpdatePassword} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div className="form-group">
+                <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1A1A18', display: 'block', marginBottom: '4px' }}>
+                  New Password
+                </label>
+                <input
+                  type="text"
+                  placeholder="Enter new password (min 6 characters)"
+                  minLength={6}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                  autoFocus
+                  style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid #E5E2DA', fontSize: '0.95rem' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '.75rem', justifyContent: 'flex-end', marginTop: '.5rem' }}>
+                <button type="button" className="btn btn-ghost" onClick={() => setPasswordCustomer(null)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={updatingPassword}>
+                  {updatingPassword ? 'Saving Password…' : 'Update Password'}
                 </button>
               </div>
             </form>
@@ -173,7 +328,7 @@ export default function AdminCustomersPage() {
           font-size: 1.85rem;
           font-weight: 800;
           color: #1A1A18;
-          margin-bottom: 1.25rem;
+          margin: 0;
         }
 
         .demo-white-card {
@@ -221,20 +376,38 @@ export default function AdminCustomersPage() {
           font-size: 0.92rem;
         }
 
-        .btn-modify-pts-black {
+        .btn-action-pill {
+          font-weight: 700;
+          font-size: 0.78rem;
+          padding: 6px 12px;
+          border-radius: 999px;
+          cursor: pointer;
+          transition: all 0.2s;
+          white-space: nowrap;
+        }
+
+        .btn-points {
           background: #1A1A18;
           color: #FFFFFF;
           border: none;
-          font-weight: 700;
-          font-size: 0.8rem;
-          padding: 6px 14px;
-          border-radius: 999px;
-          cursor: pointer;
-          transition: opacity 0.2s;
         }
+        .btn-points:hover { opacity: 0.9; }
 
-        .btn-modify-pts-black:hover { opacity: 0.9; }
-        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 1rem; }
+        .btn-password {
+          background: #FFFFFF;
+          color: #1E4B3D;
+          border: 1px solid #1E4B3D;
+        }
+        .btn-password:hover { background: rgba(30,75,61,0.08); }
+
+        .btn-delete {
+          background: #FFFFFF;
+          color: #A11D2E;
+          border: 1px solid #A11D2E;
+        }
+        .btn-delete:hover { background: rgba(161,29,46,0.08); }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 1rem; }
       `}</style>
     </div>
   );

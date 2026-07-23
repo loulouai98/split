@@ -9,6 +9,7 @@ const links = [
   { href: '/staff-portal-x7k2/dashboard/menu', label: '📋 Menu Manager' },
   { href: '/staff-portal-x7k2/dashboard/customization', label: '🎨 Customization' },
   { href: '/staff-portal-x7k2/dashboard/customers', label: '👥 Customers' },
+  { href: '/staff-portal-x7k2/dashboard/pricing', label: '💲 Pricing & Margins' },
   { href: '/staff-portal-x7k2/dashboard/analytics', label: '📈 Sales Reports' },
   { href: '/staff-portal-x7k2/dashboard/scanner', label: '📷 QR Scanner' },
 ];

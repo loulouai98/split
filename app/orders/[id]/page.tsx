@@ -62,6 +62,7 @@ export default function OrderTrackingPage() {
   
   const statusIdx = stepsList.indexOf(currentStatusKey);
   const isDeclined = order.status === 'declined';
+  const isCompleted = order.status === 'completed';
 
   const waText = encodeURIComponent(`Hello Lou's Pizza, I need help with my order #${order.id}`);
   const mailSubject = encodeURIComponent(`Help with order #${order.id}`);
@@ -156,13 +157,33 @@ export default function OrderTrackingPage() {
               <strong>{order.points_spent.toLocaleString()} pts</strong>
             </div>
           )}
+
+          {/* Dynamic Points Earned / Gained Banner */}
           {order.points_earned > 0 && (
-            <div className="order-item-row" style={{ color: 'var(--color-success)', fontSize: '.85rem' }}>
-              <span>
-                Points Earned (+15%)
-                {order.points_awarded && <span style={{ marginLeft: '.4rem', fontWeight: 600 }}>[Awarded]</span>}
-              </span>
-              <strong>+{order.points_earned.toLocaleString()} pts</strong>
+            <div style={{
+              marginTop: '0.85rem',
+              padding: '0.65rem 0.85rem',
+              borderRadius: '12px',
+              background: isCompleted ? 'linear-gradient(135deg, rgba(30,75,61,0.1) 0%, rgba(45,106,79,0.18) 100%)' : 'linear-gradient(135deg, rgba(201,151,42,0.08) 0%, rgba(232,201,106,0.15) 100%)',
+              border: isCompleted ? '1px solid rgba(30,75,61,0.3)' : '1px solid rgba(201,151,42,0.3)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              color: isCompleted ? '#1E4B3D' : '#7A5812',
+              fontWeight: 700,
+              fontSize: '0.9rem'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span>{isCompleted ? '🎉' : '⏳'}</span>
+                <span>
+                  {isCompleted ? (
+                    <>You gained <strong style={{ color: '#1E4B3D', fontSize: '0.98rem' }}>+{order.points_earned.toLocaleString()} points</strong> from this order!</>
+                  ) : (
+                    <>You will earn <strong style={{ color: '#C9972A', fontSize: '0.98rem' }}>+{order.points_earned.toLocaleString()} points</strong> once this order is completed!</>
+                  )}
+                </span>
+              </div>
+              <span>⭐</span>
             </div>
           )}
         </div>

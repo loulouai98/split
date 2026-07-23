@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Sauce, Topping } from '@/lib/types';
+import ConfirmModal from '@/app/components/ConfirmModal';
 
 export default function AdminCustomizationPage() {
   const [sauces, setSauces] = useState<Sauce[]>([]);
@@ -15,6 +16,10 @@ export default function AdminCustomizationPage() {
   const [toppingPrice, setToppingPrice] = useState('');
   const [saving, setSaving] = useState(false);
 
+  // Instant toggling state tracking
+  const [togglingSauces, setTogglingSauces] = useState<Record<string, boolean>>({});
+  const [togglingToppings, setTogglingToppings] = useState<Record<string, boolean>>({});
+
   // Edit inline state
   const [editingSauceId, setEditingSauceId] = useState<string | null>(null);
   const [editSauceName, setEditSauceName] = useState('');
@@ -22,6 +27,9 @@ export default function AdminCustomizationPage() {
   const [editingToppingId, setEditingToppingId] = useState<string | null>(null);
   const [editToppingName, setEditToppingName] = useState('');
   const [editToppingPrice, setEditToppingPrice] = useState('');
+
+  // Confirm delete modal state
+  const [deleteTarget, setDeleteTarget] = useState<{ type: 'sauce' | 'topping'; id: string; name: string } | null>(null);
 
   const fetchData = async () => {
     try {
@@ -58,13 +66,28 @@ export default function AdminCustomizationPage() {
   };
 
   const toggleSauceAvailable = async (sauce: Sauce) => {
-    await fetch(`/api/admin/sauces/${sauce.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ available: !sauce.available }),
-      credentials: 'include',
-    });
-    await fetchData();
+    if (togglingSauces[sauce.id]) return;
+
+    const newAvailable = !sauce.available;
+    setSauces(prev => prev.map(s => s.id === sauce.id ? { ...s, available: newAvailable } : s));
+    setTogglingSauces(prev => ({ ...prev, [sauce.id]: true }));
+
+    try {
+      const res = await fetch(`/api/admin/sauces/${sauce.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ available: newAvailable }),
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        setSauces(prev => prev.map(s => s.id === sauce.id ? { ...s, available: sauce.available } : s));
+      }
+    } catch {
+      setSauces(prev => prev.map(s => s.id === sauce.id ? { ...s, available: sauce.available } : s));
+    } finally {
+      setTogglingSauces(prev => ({ ...prev, [sauce.id]: false }));
+    }
   };
 
   const handleUpdateSauce = async (sauceId: string) => {
@@ -79,9 +102,13 @@ export default function AdminCustomizationPage() {
     await fetchData();
   };
 
-  const handleDeleteSauce = async (sauce: Sauce) => {
-    if (!confirm(`Delete sauce "${sauce.name}"?`)) return;
-    await fetch(`/api/admin/sauces/${sauce.id}`, {
+  const executeDelete = async () => {
+    if (!deleteTarget) return;
+    const { type, id } = deleteTarget;
+    setDeleteTarget(null);
+
+    const url = type === 'sauce' ? `/api/admin/sauces/${id}` : `/api/admin/toppings/${id}`;
+    await fetch(url, {
       method: 'DELETE', credentials: 'include', headers: { Accept: 'application/json' },
     });
     await fetchData();
@@ -105,13 +132,28 @@ export default function AdminCustomizationPage() {
   };
 
   const toggleToppingAvailable = async (topping: Topping) => {
-    await fetch(`/api/admin/toppings/${topping.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ available: !topping.available }),
-      credentials: 'include',
-    });
-    await fetchData();
+    if (togglingToppings[topping.id]) return;
+
+    const newAvailable = !topping.available;
+    setToppings(prev => prev.map(t => t.id === topping.id ? { ...t, available: newAvailable } : t));
+    setTogglingToppings(prev => ({ ...prev, [topping.id]: true }));
+
+    try {
+      const res = await fetch(`/api/admin/toppings/${topping.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ available: newAvailable }),
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        setToppings(prev => prev.map(t => t.id === topping.id ? { ...t, available: topping.available } : t));
+      }
+    } catch {
+      setToppings(prev => prev.map(t => t.id === topping.id ? { ...t, available: topping.available } : t));
+    } finally {
+      setTogglingToppings(prev => ({ ...prev, [topping.id]: false }));
+    }
   };
 
   const handleUpdateTopping = async (toppingId: string) => {
@@ -123,14 +165,6 @@ export default function AdminCustomizationPage() {
       credentials: 'include',
     });
     setEditingToppingId(null);
-    await fetchData();
-  };
-
-  const handleDeleteTopping = async (topping: Topping) => {
-    if (!confirm(`Delete topping "${topping.name}"?`)) return;
-    await fetch(`/api/admin/toppings/${topping.id}`, {
-      method: 'DELETE', credentials: 'include', headers: { Accept: 'application/json' },
-    });
     await fetchData();
   };
 
@@ -190,15 +224,19 @@ export default function AdminCustomizationPage() {
                       </div>
 
                       <div className="item-right-actions">
-                        <label className="toggle-switch-green">
-                          <input
-                            type="checkbox"
-                            checked={sauce.available}
-                            onChange={() => toggleSauceAvailable(sauce)}
-                          />
-                          <span className="toggle-slider-green" />
-                          <span className="toggle-status-label">{sauce.available ? 'Available' : 'Sold Out'}</span>
-                        </label>
+                        <button
+                          type="button"
+                          className="toggle-switch-button"
+                          onClick={() => toggleSauceAvailable(sauce)}
+                          disabled={togglingSauces[sauce.id]}
+                        >
+                          <span className={`toggle-track ${sauce.available ? 'active' : ''}`}>
+                            <span className="toggle-thumb" />
+                          </span>
+                          <span className={`toggle-status-label ${sauce.available ? 'active' : ''}`}>
+                            {sauce.available ? 'Available' : 'Sold Out'}
+                          </span>
+                        </button>
 
                         <button
                           className="btn-edit-pill"
@@ -206,7 +244,10 @@ export default function AdminCustomizationPage() {
                         >
                           Edit
                         </button>
-                        <button className="btn-delete-pill" onClick={() => handleDeleteSauce(sauce)}>
+                        <button
+                          className="btn-delete-pill"
+                          onClick={() => setDeleteTarget({ type: 'sauce', id: sauce.id, name: sauce.name })}
+                        >
                           Delete
                         </button>
                       </div>
@@ -286,15 +327,19 @@ export default function AdminCustomizationPage() {
                           {topping.price_per_50g} DA / 50g
                         </span>
 
-                        <label className="toggle-switch-green">
-                          <input
-                            type="checkbox"
-                            checked={topping.available}
-                            onChange={() => toggleToppingAvailable(topping)}
-                          />
-                          <span className="toggle-slider-green" />
-                          <span className="toggle-status-label">{topping.available ? 'Available' : 'Sold Out'}</span>
-                        </label>
+                        <button
+                          type="button"
+                          className="toggle-switch-button"
+                          onClick={() => toggleToppingAvailable(topping)}
+                          disabled={togglingToppings[topping.id]}
+                        >
+                          <span className={`toggle-track ${topping.available ? 'active' : ''}`}>
+                            <span className="toggle-thumb" />
+                          </span>
+                          <span className={`toggle-status-label ${topping.available ? 'active' : ''}`}>
+                            {topping.available ? 'Available' : 'Sold Out'}
+                          </span>
+                        </button>
 
                         <button
                           className="btn-edit-pill"
@@ -302,7 +347,10 @@ export default function AdminCustomizationPage() {
                         >
                           Edit
                         </button>
-                        <button className="btn-delete-pill" onClick={() => handleDeleteTopping(topping)}>
+                        <button
+                          className="btn-delete-pill"
+                          onClick={() => setDeleteTarget({ type: 'topping', id: topping.id, name: topping.name })}
+                        >
                           Delete
                         </button>
                       </div>
@@ -314,6 +362,18 @@ export default function AdminCustomizationPage() {
           </div>
         </div>
       )}
+
+      {/* Modern Confirm Delete Modal */}
+      <ConfirmModal
+        isOpen={!!deleteTarget}
+        title={`Delete ${deleteTarget?.type === 'sauce' ? 'Sauce' : 'Topping'} "${deleteTarget?.name}"?`}
+        message={`Are you sure you want to delete this ${deleteTarget?.type}? Customers will no longer be able to select it.`}
+        confirmText="Confirm Delete"
+        cancelText="Cancel"
+        variant="danger"
+        onConfirm={executeDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
 
       <style>{`
         .customization-title {
@@ -414,38 +474,58 @@ export default function AdminCustomizationPage() {
           font-size: 0.85rem;
         }
 
-        /* Green Toggle Switch matching Screenshot 1 */
-        .toggle-switch-green {
+        .toggle-switch-button {
+          background: none;
+          border: none;
           display: flex;
           align-items: center;
-          gap: 0.4rem;
+          gap: 0.5rem;
           cursor: pointer;
+          padding: 0;
+          outline: none;
         }
-        .toggle-switch-green input { opacity: 0; width: 0; height: 0; }
-        .toggle-slider-green {
+
+        .toggle-track {
           position: relative;
           display: inline-block;
-          width: 42px;
+          width: 44px;
           height: 24px;
           background-color: #E5E2DA;
           border-radius: 24px;
-          transition: 0.2s;
+          transition: background-color 0.2s ease;
         }
-        .toggle-slider-green:before {
-          position: absolute;
-          content: "";
-          height: 18px;
-          width: 18px;
-          left: 3px;
-          bottom: 3px;
-          background-color: white;
-          border-radius: 50%;
-          transition: 0.2s;
-        }
-        input:checked + .toggle-slider-green { background-color: #1E4B3D; }
-        input:checked + .toggle-slider-green:before { transform: translateX(18px); }
 
-        .toggle-status-label { font-size: 0.8rem; font-weight: 700; color: #1E4B3D; min-width: 60px; }
+        .toggle-track.active {
+          background-color: #1E4B3D;
+        }
+
+        .toggle-thumb {
+          position: absolute;
+          top: 3px;
+          left: 3px;
+          width: 18px;
+          height: 18px;
+          background-color: #FFFFFF;
+          border-radius: 50%;
+          transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+          box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        .toggle-track.active .toggle-thumb {
+          transform: translateX(20px);
+        }
+
+        .toggle-status-label {
+          font-size: 0.82rem;
+          font-weight: 700;
+          color: #6E6E68;
+          min-width: 65px;
+          text-align: left;
+        }
+
+        .toggle-status-label.active {
+          color: #1E4B3D;
+        }
 
         .btn-edit-pill {
           background: #FFFFFF;

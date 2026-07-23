@@ -134,4 +134,6 @@ export interface AnalyticsSummary {
     net_profit: number;
     margin_pct: number;
   }[];
+  category_sales: { category: string; quantity: number }[];
+  top_sellers: { name: string; quantity: number }[];
 }

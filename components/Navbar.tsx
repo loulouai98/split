@@ -15,6 +15,8 @@ export default function Navbar() {
     return null;
   }
 
+  const userPoints = user ? (user.points_balance ?? user.points ?? 0) : 0;
+
   return (
     <header className="navbar-header">
       <div className="container navbar-inner">
@@ -33,6 +35,16 @@ export default function Navbar() {
           <Link href="/menu" className={`nav-link${pathname === '/menu' ? ' active' : ''}`}>
             Menu
           </Link>
+
+          {/* Points Balance Badge — Placed directly before Cart in circled spot */}
+          {user && (
+            <Link href="/account" className="roblox-pts-badge" title="Your Loyalty Points Balance (Click to view Rewards)">
+              <span className="roblox-pts-icon">⭐</span>
+              <span className="roblox-pts-count">{userPoints.toLocaleString()}</span>
+              <span style={{ fontSize: '0.8rem', color: '#C9972A', fontWeight: 600 }}>pts</span>
+            </Link>
+          )}
+
           <Link href="/cart" className={`nav-link nav-cart${pathname === '/cart' ? ' active' : ''}`}>
             Cart
             {itemCount > 0 && <span className="cart-badge">{itemCount}</span>}
@@ -40,10 +52,6 @@ export default function Navbar() {
 
           {user ? (
             <div className="user-menu">
-              {/* User Points Badge — Muted Gold Accent */}
-              <span className="pts-badge" title="Loyalty Points Balance">
-                ⭐ {user.points_balance.toLocaleString()} pts
-              </span>
               <span className="user-name">{user.name}</span>
               <button onClick={logout} className="btn btn-ghost btn-sm">
                 Logout
@@ -65,7 +73,7 @@ export default function Navbar() {
           z-index: 100;
           box-shadow: var(--shadow-sm);
           border-bottom: 3px solid;
-          border-image: var(--tricolor-gradient) 1; /* Signature 3px Italian Tricolor Accent Rule */
+          border-image: var(--tricolor-gradient) 1;
         }
         .navbar-inner {
           display: flex;
@@ -99,7 +107,7 @@ export default function Navbar() {
         .navbar-nav {
           display: flex;
           align-items: center;
-          gap: 1.5rem;
+          gap: 1.25rem;
         }
         .nav-link {
           font-weight: 500;
@@ -141,6 +149,33 @@ export default function Navbar() {
           font-size: 0.9rem;
           font-weight: 600;
           color: var(--color-muted);
+        }
+        .roblox-pts-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+          padding: 0.35rem 0.75rem;
+          background: rgba(201, 151, 42, 0.12);
+          border: 1.5px solid rgba(201, 151, 42, 0.35);
+          border-radius: 20px;
+          color: #C9972A;
+          font-weight: 700;
+          font-size: 0.9rem;
+          text-decoration: none;
+          transition: all 0.15s ease-in-out;
+          cursor: pointer;
+        }
+        .roblox-pts-badge:hover {
+          background: rgba(201, 151, 42, 0.2);
+          border-color: rgba(201, 151, 42, 0.6);
+        }
+        .roblox-pts-icon {
+          font-size: 1rem;
+          line-height: 1;
+        }
+        .roblox-pts-count {
+          color: var(--color-text);
+          font-weight: 800;
         }
       `}</style>
     </header>
