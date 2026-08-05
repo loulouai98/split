@@ -18,6 +18,7 @@ interface ItemCustomizationModalProps {
     toppings?: SelectedTopping[];
     special_instructions?: string;
   }) => void;
+  viewOnlyMode?: boolean;
 }
 
 export default function ItemCustomizationModal({
@@ -26,6 +27,7 @@ export default function ItemCustomizationModal({
   toppings,
   onClose,
   onAddToCart,
+  viewOnlyMode = false,
 }: ItemCustomizationModalProps) {
   // First available sauce as default
   const defaultSauce = sauces.find((s) => s.available)?.name || 'Tomato Sauce';
@@ -198,24 +200,26 @@ export default function ItemCustomizationModal({
         </div>
 
         {/* Quantity & Red Confirm Button with Plain Price */}
-        <div className="customizer-footer-light">
-          <div className="qty-picker">
-            <span style={{ fontSize: '.9rem', fontWeight: 600 }}>Quantity:</span>
-            <button className="qty-btn-light" onClick={() => setQuantity(Math.max(1, quantity - 1))}>−</button>
-            <span className="qty-val">{quantity}</span>
-            <button className="qty-btn-light" onClick={() => setQuantity(quantity + 1)}>+</button>
-          </div>
-
-          <div className="confirm-row">
-            <div className="price-plain">
-              <span style={{ fontSize: '.8rem', color: '#6E6E68', display: 'block' }}>Total</span>
-              <strong>{totalPrice.toLocaleString()} DA</strong>
+        {!viewOnlyMode && (
+          <div className="customizer-footer-light">
+            <div className="qty-picker">
+              <span style={{ fontSize: '.9rem', fontWeight: 600 }}>Quantity:</span>
+              <button className="qty-btn-light" onClick={() => setQuantity(Math.max(1, quantity - 1))}>−</button>
+              <span className="qty-val">{quantity}</span>
+              <button className="qty-btn-light" onClick={() => setQuantity(quantity + 1)}>+</button>
             </div>
-            <button className="btn-add-cart-red" onClick={handleConfirm}>
-              Add to Order
-            </button>
+
+            <div className="confirm-row">
+              <div className="price-plain">
+                <span style={{ fontSize: '.8rem', color: '#6E6E68', display: 'block' }}>Total</span>
+                <strong>{totalPrice.toLocaleString()} DA</strong>
+              </div>
+              <button className="btn-add-cart-red" onClick={handleConfirm}>
+                Add to Order
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <style>{`
