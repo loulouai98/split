@@ -59,9 +59,30 @@ export default function AdminOrdersManagementPage() {
     }
   };
 
-  const filteredOrders = filter === 'all'
+  const STATUS_PRIORITY: Record<string, number> = {
+    pending: 1,
+    preparing: 2,
+    ready_for_pickup: 3,
+    out_for_delivery: 4,
+    completed: 5,
+    declined: 6,
+    cancelled: 6,
+  };
+
+  const sortOrdersByPriority = (list: typeof orders) => {
+    return [...list].sort((a, b) => {
+      const pA = STATUS_PRIORITY[a.status] || 99;
+      const pB = STATUS_PRIORITY[b.status] || 99;
+      if (pA !== pB) return pA - pB;
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    });
+  };
+
+  const rawFiltered = filter === 'all'
     ? orders
     : orders.filter(o => o.status === filter);
+
+  const filteredOrders = sortOrdersByPriority(rawFiltered);
 
   return (
     <div className="admin-orders-demo-page">

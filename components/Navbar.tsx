@@ -15,7 +15,7 @@ export default function Navbar() {
     return null;
   }
 
-  const userPoints = user ? (user.points_balance ?? user.points ?? 0) : 0;
+  const userPoints = user ? (user.points_balance ?? (user as any).points ?? 0) : 0;
 
   return (
     <header className="navbar-header">

@@ -1,9 +1,12 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { apiFetch, formatPrice, getItemImage } from '@/lib/api'; // Corrected import based on Next.js setup
+import { apiFetch } from '@/lib/api'; 
 import ItemCustomizationModal from '@/components/ItemCustomizationModal';
 import { motion } from 'framer-motion';
+
+const formatPrice = (val: number) => val.toLocaleString() + ' DA';
+const getItemImage = (item: any) => item.image_url || item.image || '/placeholder-pizza.png';
 
 // Defined types for safety
 interface MenuItem {
